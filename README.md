@@ -60,7 +60,7 @@ npm run test:e2e
 ## Deploying on Vercel
 
 1. Import the repo into Vercel.
-2. From the Vercel Marketplace, add **Neon** (sets `DATABASE_URL`; set `DIRECT_URL` to the unpooled URL) and a **private Blob store** (sets `BLOB_READ_WRITE_TOKEN`).
+2. From the Vercel Marketplace, add **Neon** (sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`) and a **private Blob store** (sets `BLOB_READ_WRITE_TOKEN`).
 3. Set `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ADMIN_EMAIL`, `EMAIL_PROVIDER=log` and `EMAIL_FROM` for Preview and Production separately.
 4. Turn on deployment protection for previews.
 5. Set the build command to `npm run vercel-build` so migrations run on deploy.
