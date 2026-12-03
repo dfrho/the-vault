@@ -44,3 +44,18 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# editors and OS
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+
+# local Claude Code files (settings, launch config, vendored skills)
+.claude/settings.local.json
+.claude/launch.json
+.claude/skills/
+
+# scratch and local data
+.outbox/
+*.log
