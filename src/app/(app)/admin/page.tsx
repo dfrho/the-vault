@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getCurrentUser, isAdmin } from "@/lib/authz";
 import { AdminPanel, type AllowlistRow } from "@/components/AdminPanel";
+import { adminEmail } from "@/lib/access";
+import { LEADER_CAP } from "@/lib/constants";
 
 export default async function AdminPage() {
   const user = await getCurrentUser();
@@ -24,20 +26,17 @@ export default async function AdminPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="border-b border-[color:var(--color-line)] pb-6">
-        <p className="eyebrow">Administration</p>
-        <h1 className="display mt-1 text-3xl font-700 tracking-tight">
-          Manage access
-        </h1>
-        <p className="mt-2 text-[color:var(--color-muted)]">
-          Control who can sign in and appoint the two team leaders who approve
-          entries.
+      <header className="flex max-w-2xl flex-col gap-2">
+        <h1 className="display-lg">Access.</h1>
+        <p className="text-fg-2">
+          Choose who can sign in and appoint up to {LEADER_CAP} leaders who approve entries.
         </p>
       </header>
       <AdminPanel
         entries={rows}
         leaderCount={leaderCount}
-        adminEmail={user.email.toLowerCase()}
+        currentEmail={user.email.toLowerCase()}
+        bootstrapEmail={adminEmail()}
       />
     </div>
   );

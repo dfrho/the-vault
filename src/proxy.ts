@@ -12,7 +12,8 @@ function contentSecurityPolicy(nonce: string): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
-    `style-src 'self' 'nonce-${nonce}'`,
+    // Dev injects <style> tags for hot reload; production uses stylesheet files.
+    isDev ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}'`,
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
@@ -56,14 +57,7 @@ export const proxy = auth((req) => {
 });
 
 export const config = {
-  // Everything except static assets and link prefetches.
-  matcher: [
-    {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  // Everything except static assets. Prefetches are NOT exempt: the sign-in
+  // gate must not depend on a header the client controls.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

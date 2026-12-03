@@ -11,7 +11,7 @@ type SendArgs = {
   content: VaultEmailProps;
 };
 
-const FROM = process.env.EMAIL_FROM || "The Vault <[REDACTED_EMAIL_001]>";
+const FROM = process.env.EMAIL_FROM || "The Vault <vault@example.com>";
 const PROVIDER = (process.env.EMAIL_PROVIDER || "log").toLowerCase();
 
 /** Strips CR/LF so a title can't add headers to the subject line. */
@@ -45,5 +45,10 @@ export async function sendEmail({ to, subject, content }: SendArgs): Promise<voi
     return;
   }
 
+  // Full bodies only on a local machine; deployed logs get the event alone.
+  if (process.env.VERCEL_ENV) {
+    console.info(JSON.stringify({ event: "email_logged", recipients: recipients.length }));
+    return;
+  }
   console.log(`\n[email:log] to=${recipients.length} recipient(s)\n  subject: ${safeSubject}\n${text}\n`);
 }

@@ -18,10 +18,12 @@ export default async function NotificationsPage() {
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
-      <header className="flex items-center justify-between border-b border-[color:var(--color-line)] pb-4">
-        <div>
-          <p className="eyebrow">Activity</p>
-          <h1 className="display mt-1 text-2xl font-700">Notifications</h1>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="display-lg">Notifications.</h1>
+          <p className="text-sm text-fg-2">
+            {unread > 0 ? `${unread} unread.` : "You're up to date."}
+          </p>
         </div>
         {unread > 0 ? (
           <form
@@ -30,44 +32,39 @@ export default async function NotificationsPage() {
               await markAllNotificationsRead();
             }}
           >
-            <button type="submit" className="btn btn-ghost">
-              Mark all read
+            <button type="submit" className="btn btn-ghost btn-sm">
+              Mark all as read
             </button>
           </form>
         ) : null}
       </header>
 
       {notifications.length === 0 ? (
-        <p className="text-sm text-[color:var(--color-faint)]">
-          Nothing yet. Activity on your entries will show up here.
-        </p>
+        <div className="rounded-[var(--radius-dialog)] bg-surface-2 px-6 py-12 text-center text-sm text-fg-2">
+          Nothing yet. Reviews, ratings and comments on your entries show up here.
+        </div>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="panel divide-y divide-border overflow-hidden">
           {notifications.map((n) => {
             const inner = (
-              <div
-                className={`panel flex items-start justify-between gap-3 p-4 ${
-                  n.readAt ? "opacity-60" : ""
-                }`}
-              >
-                <span className="text-sm text-[color:var(--color-parchment)]">
-                  {!n.readAt ? (
-                    <span
-                      aria-hidden
-                      className="mr-2 inline-block h-2 w-2 rounded-full bg-[color:var(--color-brass)] align-middle"
-                    />
-                  ) : null}
+              <div className="flex items-start gap-3 px-4 py-3">
+                <span
+                  aria-hidden
+                  className={`mt-2 size-2 shrink-0 rounded-full ${n.readAt ? "bg-transparent" : "bg-link"}`}
+                />
+                <span className={`flex-1 text-sm ${n.readAt ? "text-fg-2" : "font-medium text-fg"}`}>
+                  {!n.readAt ? <span className="sr-only">Unread: </span> : null}
                   {n.message}
                 </span>
-                <span className="mono shrink-0 text-[0.65rem] text-[color:var(--color-faint)]">
-                  {formatDate(n.createdAt)}
-                </span>
+                <span className="shrink-0 text-xs text-fg-3">{formatDate(n.createdAt)}</span>
               </div>
             );
             return (
               <li key={n.id}>
                 {n.postId ? (
-                  <Link href={`/posts/${n.postId}`}>{inner}</Link>
+                  <Link href={`/posts/${n.postId}`} className="block hover:bg-surface-2">
+                    {inner}
+                  </Link>
                 ) : (
                   inner
                 )}

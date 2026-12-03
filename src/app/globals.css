@@ -1,283 +1,422 @@
 @import "tailwindcss";
 
 /*
-  THE VAULT — "Specimen Archive" design system.
-  Palette: deep petrol vault + brass fittings + verdigris (aged-brass) patina.
-  Type: Space Grotesk (display), Source Serif 4 (prose), JetBrains Mono (labels/IDs).
+  THE VAULT design system (docs/DESIGN.md).
+  Base: the Vercel system. Ink on white, Geist, hairline borders, soft
+  stacked shadows. Light by default, dark via the .dark class (next-themes).
+  The Vault's own layer: mono catalog IDs and one color per entry type.
 */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --color-ink: #0e1f27; /* page background — deep petrol */
-  --color-ink-2: #0b181e; /* deepest wells */
-  --color-panel: #142c36; /* card / raised surface */
-  --color-panel-2: #1b3a46; /* hover / elevated */
-  --color-line: #274f5d; /* borders, rules */
-  --color-line-soft: #1f3f4b;
+  /* Surfaces and text (light) */
+  --color-bg: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f5f5f5;
+  --color-fg: #171717;
+  --color-fg-2: #4d4d4d;
+  --color-fg-3: #666666;
+  --color-border: #ebebeb;
+  --color-border-strong: #d4d4d4;
+  --color-primary: #171717;
+  --color-on-primary: #ffffff;
+  --color-link: #0070f3;
 
-  --color-parchment: #efe7d6; /* primary text — warm */
-  --color-muted: #94aab3; /* secondary text — cool slate */
-  --color-faint: #5f7a83; /* tertiary / disabled */
+  /* Status badges: text on soft fill */
+  --color-open-fg: #0761d1;
+  --color-open-bg: #d3e5ff;
+  --color-approved-fg: #0b7a3e;
+  --color-approved-bg: #dcf5e6;
+  --color-changes-fg: #c50000;
+  --color-changes-bg: #f7d4d6;
+  --color-draft-fg: #4d4d4d;
+  --color-draft-bg: #f5f5f5;
+  --color-pending-fg: #ab570a;
+  --color-pending-bg: #ffefcf;
 
-  --color-brass: #e0a64e; /* primary accent + "feedback" stamp */
-  --color-brass-deep: #b9822f;
-  --color-verdigris: #5fb39a; /* "approved" seal — aged brass patina */
-  --color-verdigris-deep: #3d8770;
+  /* Entry types */
+  --color-skill: #7928ca;
+  --color-prompt: #0070f3;
+  --color-project: #0f7a63;
 
-  --color-skill: #e0a64e; /* type spines */
-  --color-prompt: #6fa8d6;
-  --color-project: #c98a6b;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-danger: #d98a7a;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-dialog: 12px;
 
-  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-source-serif), Georgia, serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-
-  --radius-card: 4px;
+  --shadow-card: 0 0 0 1px var(--color-border), 0 1px 1px #00000005, 0 2px 2px #0000000a;
+  --shadow-float: 0 0 0 1px var(--color-border), 0 1px 1px #00000005, 0 8px 16px -4px #0000000a,
+    0 24px 32px -8px #0000000f;
 }
 
-html {
+.dark {
+  --color-bg: #0a0a0a;
+  --color-surface: #111111;
+  --color-surface-2: #1a1a1a;
+  --color-fg: #ededed;
+  --color-fg-2: #a1a1a1;
+  --color-fg-3: #8f8f8f;
+  --color-border: #2e2e2e;
+  --color-border-strong: #454545;
+  --color-primary: #ededed;
+  --color-on-primary: #0a0a0a;
+  --color-link: #52a8ff;
+
+  --color-open-fg: #52a8ff;
+  --color-open-bg: #0d1f33;
+  --color-approved-fg: #4ade80;
+  --color-approved-bg: #0b2617;
+  --color-changes-fg: #ff6166;
+  --color-changes-bg: #2e1112;
+  --color-draft-fg: #a1a1a1;
+  --color-draft-bg: #1a1a1a;
+  --color-pending-fg: #f5b047;
+  --color-pending-bg: #2b1d08;
+
+  --color-skill: #bf7af0;
+  --color-prompt: #52a8ff;
+  --color-project: #45dec5;
+
+  --shadow-card: 0 0 0 1px var(--color-border);
+  --shadow-float: 0 0 0 1px var(--color-border), 0 8px 16px -4px #00000066, 0 24px 32px -8px #00000080;
+
   color-scheme: dark;
 }
 
-body {
-  background-color: var(--color-ink);
-  /* faint blueprint grid — an archive drawer, not a flat SaaS canvas */
-  background-image:
-    linear-gradient(var(--color-line-soft) 1px, transparent 1px),
-    linear-gradient(90deg, var(--color-line-soft) 1px, transparent 1px);
-  background-size: 44px 44px;
-  background-position: -1px -1px;
-  color: var(--color-parchment);
-  font-family: var(--font-body);
-  min-height: 100%;
+:root {
+  color-scheme: light;
 }
 
-/* Utility face for eyebrows, labels, catalog numbers. */
+@layer base {
+body {
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: var(--color-fg);
+  color: var(--color-bg);
+}
+
+}
+
+@layer components {
+/* ---- Type ---- */
 .mono {
   font-family: var(--font-mono);
   font-feature-settings: "tnum" 1;
 }
 
+/* Technical eyebrow: the only place uppercase is allowed. */
 .eyebrow {
   font-family: var(--font-mono);
   text-transform: uppercase;
-  letter-spacing: 0.18em;
-  font-size: 0.68rem;
-  color: var(--color-muted);
+  letter-spacing: 0.04em;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-fg-3);
 }
 
 .display {
-  font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--color-fg);
+}
+.display-lg {
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -1.28px;
+  font-weight: 600;
+}
+.display-md {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.96px;
+  font-weight: 600;
+}
+.display-sm {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.6px;
+  font-weight: 600;
+}
+@media (max-width: 599px) {
+  .display-lg {
+    font-size: 26px;
+    line-height: 32px;
+    letter-spacing: -0.9px;
+  }
 }
 
-/* ---- Panels & cards ---- */
+/* ---- Surfaces ---- */
 .panel {
-  background-color: color-mix(in oklab, var(--color-panel) 88%, transparent);
-  border: 1px solid var(--color-line);
+  background-color: var(--color-surface);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
-/* ---- The signature: status stamps ---- */
-.stamp {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  font-size: 0.66rem;
-  font-weight: 700;
-  padding: 0.28rem 0.6rem;
-  border: 2px solid currentColor;
-  border-radius: 3px;
+/* ---- Status badge (flat pill) ---- */
+.badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  line-height: 1;
+  gap: 4px;
+  white-space: nowrap;
+  border-radius: 9999px;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.badge-open {
+  color: var(--color-open-fg);
+  background-color: var(--color-open-bg);
+}
+.badge-approved {
+  color: var(--color-approved-fg);
+  background-color: var(--color-approved-bg);
+}
+.badge-changes {
+  color: var(--color-changes-fg);
+  background-color: var(--color-changes-bg);
+}
+.badge-draft {
+  color: var(--color-draft-fg);
+  background-color: var(--color-draft-bg);
+}
+.badge-pending {
+  color: var(--color-pending-fg);
+  background-color: var(--color-pending-bg);
 }
 
-.stamp-feedback {
-  color: var(--color-brass);
-  transform: rotate(-2.5deg);
-  box-shadow: inset 0 0 0 9999px color-mix(in oklab, var(--color-brass) 8%, transparent);
-}
-
-.stamp-approved {
-  color: var(--color-verdigris);
-  transform: rotate(-1.5deg);
-  box-shadow: inset 0 0 0 9999px color-mix(in oklab, var(--color-verdigris) 10%, transparent);
-}
-
-.stamp-changes {
-  color: var(--color-danger);
-  transform: rotate(-1.5deg);
-  box-shadow: inset 0 0 0 9999px color-mix(in oklab, var(--color-danger) 8%, transparent);
-}
-
-.stamp-draft {
-  color: var(--color-faint);
-}
-
-/* ---- Buttons ---- */
+/* ---- Buttons (6px app radius, sentence case) ---- */
 .btn {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.6rem 1rem;
-  border-radius: 3px;
-  border: 1px solid transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.05s ease;
-}
-.btn:active {
-  transform: translateY(1px);
+    color 0.15s ease;
 }
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
-.btn-primary {
-  background-color: var(--color-brass);
-  color: #241a08;
+.btn-sm {
+  min-height: 32px;
+  padding: 0 10px;
 }
-.btn-primary:hover {
-  background-color: color-mix(in oklab, var(--color-brass) 88%, white);
+.btn-primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: color-mix(in oklab, var(--color-primary) 85%, var(--color-bg));
 }
 .btn-approve {
-  background-color: var(--color-verdigris);
-  color: #06231b;
+  background-color: var(--color-approved-fg);
+  color: var(--color-surface);
 }
-.btn-approve:hover {
-  background-color: color-mix(in oklab, var(--color-verdigris) 88%, white);
+.btn-approve:hover:not(:disabled) {
+  background-color: color-mix(in oklab, var(--color-approved-fg) 85%, var(--color-fg));
 }
 .btn-ghost {
-  background-color: transparent;
-  border-color: var(--color-line);
-  color: var(--color-parchment);
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-fg);
 }
-.btn-ghost:hover {
-  border-color: var(--color-brass);
-  color: var(--color-brass);
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--color-surface-2);
 }
 .btn-danger {
-  background-color: transparent;
-  border-color: color-mix(in oklab, var(--color-danger) 60%, transparent);
-  color: var(--color-danger);
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-changes-fg);
 }
-.btn-danger:hover {
-  background-color: color-mix(in oklab, var(--color-danger) 14%, transparent);
+.btn-danger:hover:not(:disabled) {
+  background-color: var(--color-changes-bg);
+  border-color: transparent;
+}
+/* Quiet text button: links-as-actions inside rows. */
+.btn-link {
+  min-height: 32px;
+  padding: 0 4px;
+  color: var(--color-fg-2);
+  background: none;
+}
+.btn-link:hover:not(:disabled) {
+  color: var(--color-fg);
 }
 
 /* ---- Inputs ---- */
 .field {
   width: 100%;
-  background-color: var(--color-ink-2);
-  border: 1px solid var(--color-line);
-  border-radius: 3px;
-  color: var(--color-parchment);
-  padding: 0.6rem 0.75rem;
-  font-family: var(--font-body);
-  font-size: 0.95rem;
+  min-height: 40px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-fg);
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.field:hover {
+  border-color: var(--color-border-strong);
 }
 .field:focus {
   outline: none;
-  border-color: var(--color-brass);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brass) 22%, transparent);
+  border-color: var(--color-fg-3);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-link) 25%, transparent);
 }
 .field::placeholder {
-  color: var(--color-faint);
+  color: var(--color-fg-3);
 }
 .label {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.7rem;
-  color: var(--color-muted);
   display: block;
-  margin-bottom: 0.4rem;
+  margin-bottom: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--color-fg);
+}
+.hint {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-fg-3);
 }
 
-/* Visible keyboard focus everywhere (quality floor). */
+/* Error and notice boxes */
+.alert-error {
+  border-radius: var(--radius-control);
+  background-color: var(--color-changes-bg);
+  color: var(--color-changes-fg);
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Visible keyboard focus everywhere. */
 :focus-visible {
-  outline: 2px solid var(--color-brass);
+  outline: 2px solid var(--color-link);
   outline-offset: 2px;
 }
 
-/* Rendered markdown ("prose") in specimen bodies. */
+/* ---- Rendered markdown ---- */
 .prose-vault {
-  font-family: var(--font-body);
-  color: var(--color-parchment);
-  line-height: 1.7;
+  color: var(--color-fg);
+  font-size: 16px;
+  line-height: 26px;
 }
 .prose-vault h1,
 .prose-vault h2,
 .prose-vault h3 {
-  font-family: var(--font-display);
-  color: var(--color-parchment);
-  letter-spacing: -0.01em;
-  margin: 1.4em 0 0.5em;
-  line-height: 1.2;
+  font-weight: 600;
+  margin: 1.5em 0 0.5em;
 }
-.prose-vault h1 { font-size: 1.6rem; }
-.prose-vault h2 { font-size: 1.3rem; }
-.prose-vault h3 { font-size: 1.1rem; }
-.prose-vault p { margin: 0.8em 0; }
-.prose-vault a { color: var(--color-brass); text-decoration: underline; }
+.prose-vault h1 {
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.96px;
+}
+.prose-vault h2 {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.6px;
+}
+.prose-vault h3 {
+  font-size: 16px;
+  line-height: 24px;
+}
+.prose-vault > :first-child {
+  margin-top: 0;
+}
+.prose-vault p {
+  margin: 0.75em 0;
+}
+.prose-vault a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .prose-vault ul,
-.prose-vault ol { margin: 0.8em 0; padding-left: 1.4em; }
-.prose-vault ul { list-style: disc; }
-.prose-vault ol { list-style: decimal; }
-.prose-vault li { margin: 0.3em 0; }
+.prose-vault ol {
+  margin: 0.75em 0;
+  padding-left: 1.4em;
+}
+.prose-vault ul {
+  list-style: disc;
+}
+.prose-vault ol {
+  list-style: decimal;
+}
+.prose-vault li {
+  margin: 0.25em 0;
+}
 .prose-vault blockquote {
-  border-left: 3px solid var(--color-brass);
+  border-left: 2px solid var(--color-border-strong);
   padding-left: 1em;
   margin: 1em 0;
-  color: var(--color-muted);
+  color: var(--color-fg-2);
 }
 .prose-vault code {
   font-family: var(--font-mono);
-  font-size: 0.86em;
-  background-color: var(--color-ink-2);
-  border: 1px solid var(--color-line-soft);
-  border-radius: 3px;
+  font-size: 13px;
+  background-color: var(--color-surface-2);
+  border-radius: 4px;
   padding: 0.1em 0.35em;
 }
 .prose-vault pre {
-  background-color: var(--color-ink-2);
-  border: 1px solid var(--color-line);
-  border-radius: 4px;
-  padding: 1em;
+  background-color: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 16px;
   overflow-x: auto;
   margin: 1em 0;
+  font-size: 13px;
+  line-height: 20px;
 }
 .prose-vault pre code {
   background: none;
-  border: none;
   padding: 0;
 }
 .prose-vault table {
   border-collapse: collapse;
   margin: 1em 0;
   width: 100%;
+  font-size: 14px;
 }
 .prose-vault th,
 .prose-vault td {
-  border: 1px solid var(--color-line);
-  padding: 0.5em 0.75em;
+  border-bottom: 1px solid var(--color-border);
+  padding: 8px 12px;
   text-align: left;
+}
+.prose-vault th {
+  font-weight: 500;
 }
 .prose-vault hr {
   border: none;
-  border-top: 1px solid var(--color-line);
+  border-top: 1px solid var(--color-border);
   margin: 1.5em 0;
+}
+
 }
 
 @media (prefers-reduced-motion: reduce) {

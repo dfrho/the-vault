@@ -53,7 +53,7 @@ export function StarRating({
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-3">
         <div
-          className="flex items-center gap-0.5 text-[color:var(--color-brass)]"
+          className="flex items-center gap-0.5 text-pending-fg"
           onMouseLeave={() => setHover(0)}
           role={interactive ? "radiogroup" : undefined}
           aria-label="Rating out of 5 stars"
@@ -65,10 +65,10 @@ export function StarRating({
               disabled={!interactive || isPending}
               onMouseEnter={() => interactive && setHover(n)}
               onClick={() => submit(n)}
-              className={`h-6 w-6 transition-transform ${
-                interactive ? "hover:scale-110 cursor-pointer" : "cursor-default"
-              } ${n <= shown ? "opacity-100" : "opacity-30"}`}
-              aria-label={`${n} star${n > 1 ? "s" : ""}`}
+              className={`size-9 p-1.5 ${
+                interactive ? "cursor-pointer" : "cursor-default"
+              } ${n <= shown ? "" : "text-fg-3 opacity-60"}`}
+              aria-label={`${n} of 5`}
               aria-checked={interactive ? current === n : undefined}
               role={interactive ? "radio" : undefined}
             >
@@ -76,17 +76,22 @@ export function StarRating({
             </button>
           ))}
         </div>
-        <span className="mono text-sm text-[color:var(--color-muted)]">
-          {count > 0 ? `${average.toFixed(1)} · ${count}` : "no ratings yet"}
+        <span className="text-sm text-fg-2">
+          {count > 0 ? (
+            <>
+              <span className="mono text-fg">{average.toFixed(1)}</span> from {count}{" "}
+              {count === 1 ? "rating" : "ratings"}
+            </>
+          ) : (
+            "No ratings yet"
+          )}
         </span>
       </div>
       {interactive && current > 0 ? (
-        <span className="mono text-xs text-[color:var(--color-faint)]">
-          your rating: {current}★
-        </span>
+        <span className="text-xs text-fg-3">Your rating: {current} of 5</span>
       ) : null}
       {error ? (
-        <span className="mono text-xs text-[color:var(--color-danger)]">{error}</span>
+        <span role="alert" className="text-xs text-changes-fg">{error}</span>
       ) : null}
     </div>
   );

@@ -26,7 +26,13 @@ export async function verifyUploads(
   raw: FormDataEntryValue | null,
 ): Promise<VerifiedAttachment[]> {
   if (!raw) return [];
-  const parsed = uploadedSchema.safeParse(JSON.parse(String(raw)));
+  let json: unknown;
+  try {
+    json = JSON.parse(String(raw));
+  } catch {
+    json = null;
+  }
+  const parsed = uploadedSchema.safeParse(json);
   if (!parsed.success) throw new Error("The file list was invalid. Remove the files and add them again.");
 
   const prefix = uploadPrefix(userId);

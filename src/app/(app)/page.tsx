@@ -1,6 +1,9 @@
 import Link from "next/link";
+import { Plus, Search as SearchIcon } from "lucide-react";
 import type { Prisma, PostStatus, PostType } from "@prisma/client";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/authz";
 import { averageStars } from "@/lib/posts";
 import { PostCard, type PostCardData } from "@/components/PostCard";
 
@@ -12,8 +15,8 @@ const TYPE_TABS: { key: string; label: string }[] = [
 ];
 
 const STATUS_TABS: { key: string; label: string }[] = [
-  { key: "all", label: "Everything" },
-  { key: "SUBMITTED", label: "Give your feedback" },
+  { key: "all", label: "Any status" },
+  { key: "SUBMITTED", label: "Open for feedback" },
   { key: "APPROVED", label: "Approved" },
   { key: "CHANGES_REQUESTED", label: "Changes requested" },
 ];
@@ -40,11 +43,18 @@ export default async function VaultPage({
 }: {
   searchParams: Promise<Search>;
 }) {
-  const sp = await searchParams;
-  const typeFilter = sp.type ?? "all";
-  const statusFilter = sp.status ?? "all";
-  const sort = sp.sort ?? "newest";
-  const q = (sp.q ?? "").trim();
+  // Every page checks access itself; a layout doesn't gate its children.
+  if (!(await getCurrentUser())) redirect("/login");
+
+  const raw = await searchParams;
+  // Unknown filter values fall back to "all" instead of reaching the query.
+  const pick = (v: string | undefined, tabs: { key: string }[]) =>
+    tabs.some((t) => t.key === v) ? (v as string) : "all";
+  const typeFilter = pick(raw.type, TYPE_TABS);
+  const statusFilter = pick(raw.status, STATUS_TABS);
+  const sort = raw.sort === "top" ? "top" : "newest";
+  const q = (raw.q ?? "").trim().slice(0, 100);
+  const sp: Search = { type: typeFilter, status: statusFilter, sort, q };
 
   const where: Prisma.PostWhereInput = { status: { not: "DRAFT" } };
   if (typeFilter !== "all") where.type = typeFilter as PostType;
@@ -91,92 +101,75 @@ export default async function VaultPage({
 
   return (
     <div className="flex flex-col gap-8">
-      {/* masthead */}
-      <header className="flex flex-col gap-3 border-b border-[color:var(--color-line)] pb-6">
-        <p className="eyebrow">Specimen archive</p>
-        <h1 className="display max-w-2xl text-3xl font-700 leading-tight tracking-tight sm:text-4xl">
-          The team&apos;s catalogue of Claude Code skills, prompts &amp; projects.
-        </h1>
-        <p className="max-w-xl text-[color:var(--color-muted)]">
-          Browse what teammates have built, rate and comment on entries, and
-          contribute your own. Fresh entries are marked{" "}
-          <span className="text-[color:var(--color-brass)]">Give your feedback</span>{" "}
-          until a leader approves them.
-        </p>
-        <div>
-          <Link href="/posts/new" className="btn btn-primary">
-            + Contribute an entry
-          </Link>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex max-w-2xl flex-col gap-2">
+          <h1 className="display-lg">The team&apos;s skills, prompts and projects.</h1>
+          <p className="text-fg-2">
+            Find what teammates built, rate it, ask questions, add your own. New entries stay open for
+            feedback until a leader approves them.
+          </p>
         </div>
+        <Link href="/posts/new" className="btn btn-primary self-start sm:self-auto">
+          <Plus aria-hidden size={16} />
+          Add an entry
+        </Link>
       </header>
 
-      {/* filters */}
-      <div className="flex flex-col gap-4">
-        <form action="/" method="get" className="flex flex-wrap items-center gap-2">
-          {typeFilter !== "all" ? (
-            <input type="hidden" name="type" value={typeFilter} />
-          ) : null}
-          {statusFilter !== "all" ? (
-            <input type="hidden" name="status" value={statusFilter} />
-          ) : null}
-          {sort !== "newest" ? (
-            <input type="hidden" name="sort" value={sort} />
-          ) : null}
-          <input
-            type="search"
-            name="q"
-            defaultValue={q}
-            placeholder="Search titles, summaries, tags…"
-            className="field max-w-xs"
-          />
+      <div className="flex flex-col gap-3">
+        <form action="/" method="get" role="search" className="flex gap-2">
+          {typeFilter !== "all" ? <input type="hidden" name="type" value={typeFilter} /> : null}
+          {statusFilter !== "all" ? <input type="hidden" name="status" value={statusFilter} /> : null}
+          {sort !== "newest" ? <input type="hidden" name="sort" value={sort} /> : null}
+          <label htmlFor="vault-search" className="sr-only">
+            Search entries
+          </label>
+          <div className="relative w-full max-w-md">
+            <SearchIcon aria-hidden size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
+            <input
+              id="vault-search"
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Search titles, summaries and tags"
+              className="field pl-9"
+            />
+          </div>
           <button type="submit" className="btn btn-ghost">
             Search
           </button>
         </form>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <TabRow
-            tabs={TYPE_TABS}
-            active={typeFilter}
-            paramKey="type"
-            base={sp}
-          />
-          <TabRow
-            tabs={STATUS_TABS}
-            active={statusFilter}
-            paramKey="status"
-            base={sp}
-          />
-          <div className="flex items-center gap-2">
-            <span className="eyebrow">Sort</span>
-            <Link
-              href={buildHref(sp, { sort: "newest" })}
-              className={tabClass(sort === "newest")}
-            >
-              Newest
-            </Link>
-            <Link
-              href={buildHref(sp, { sort: "top" })}
-              className={tabClass(sort === "top")}
-            >
-              Top rated
-            </Link>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label="Type" tabs={TYPE_TABS} active={typeFilter} paramKey="type" base={sp} />
+          <Segmented label="Status" tabs={STATUS_TABS} active={statusFilter} paramKey="status" base={sp} />
+          <Segmented label="Sort" tabs={SORT_TABS} active={sort} paramKey="sort" base={sp} />
         </div>
       </div>
 
-      {/* grid */}
       {cards.length === 0 ? (
-        <div className="panel flex flex-col items-center gap-2 p-12 text-center">
-          <p className="display text-lg">Nothing here yet</p>
-          <p className="text-sm text-[color:var(--color-muted)]">
-            {q
-              ? "No entries match your search. Try a different term."
-              : "Be the first to contribute an entry to the vault."}
-          </p>
+        <div className="flex flex-col items-center gap-3 rounded-[var(--radius-dialog)] bg-surface-2 px-6 py-12 text-center">
+          {q || typeFilter !== "all" || statusFilter !== "all" ? (
+            <>
+              <p className="display-sm">No entries match.</p>
+              <p className="max-w-sm text-sm text-fg-2">
+                {q ? `Nothing matches "${q}". ` : ""}Try a different word or clear the filters.
+              </p>
+              <Link href="/" className="btn btn-ghost">
+                Clear filters
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="display-sm">Nothing here yet.</p>
+              <p className="max-w-sm text-sm text-fg-2">Add the first skill, prompt or project.</p>
+              <Link href="/posts/new" className="btn btn-primary">
+                Add an entry
+              </Link>
+            </>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((c) => (
             <PostCard key={c.id} post={c} />
           ))}
@@ -186,36 +179,44 @@ export default async function VaultPage({
   );
 }
 
-function tabClass(active: boolean): string {
-  return `mono text-xs uppercase tracking-wider transition-colors ${
-    active
-      ? "text-[color:var(--color-brass)]"
-      : "text-[color:var(--color-muted)] hover:text-[color:var(--color-parchment)]"
-  }`;
-}
+const SORT_TABS: { key: string; label: string }[] = [
+  { key: "newest", label: "Newest" },
+  { key: "top", label: "Top rated" },
+];
 
-function TabRow({
+function Segmented({
+  label,
   tabs,
   active,
   paramKey,
   base,
 }: {
+  label: string;
   tabs: { key: string; label: string }[];
   active: string;
   paramKey: keyof Search;
   base: Search;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      {tabs.map((t) => (
-        <Link
-          key={t.key}
-          href={buildHref(base, { [paramKey]: t.key } as Partial<Search>)}
-          className={tabClass(active === t.key)}
-        >
-          {t.label}
-        </Link>
-      ))}
-    </div>
+    <nav
+      aria-label={label}
+      className="flex max-w-full overflow-x-auto rounded-[var(--radius-control)] bg-surface-2 p-0.5"
+    >
+      {tabs.map((t) => {
+        const on = active === t.key;
+        return (
+          <Link
+            key={t.key}
+            href={buildHref(base, { [paramKey]: t.key } as Partial<Search>)}
+            aria-current={on ? "true" : undefined}
+            className={`inline-flex min-h-8 shrink-0 items-center rounded-[5px] px-3 text-sm transition-colors ${
+              on ? "bg-surface text-fg shadow-[var(--shadow-card)]" : "text-fg-2 hover:text-fg"
+            }`}
+          >
+            {t.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

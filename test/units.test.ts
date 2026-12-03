@@ -20,8 +20,8 @@ test("averageStars handles empty and populated sets", () => {
   assert.equal(averageStars([{ stars: 4 }, { stars: 2 }]), 3);
 });
 
-test("SUBMITTED posts read as 'Give your feedback'", () => {
-  assert.equal(statusMeta.SUBMITTED.label, "Give your feedback");
+test("SUBMITTED entries read as 'Open for feedback' (docs/VOICE.md)", () => {
+  assert.equal(statusMeta.SUBMITTED.label, "Open for feedback");
   assert.equal(statusMeta.APPROVED.label, "Approved");
 });
 

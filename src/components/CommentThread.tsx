@@ -28,9 +28,7 @@ export function CommentThread({
     <div className="flex flex-col gap-5">
       <CommentForm postId={postId} />
       {comments.length === 0 ? (
-        <p className="text-sm text-[color:var(--color-faint)]">
-          No comments yet. Be the first to give your feedback.
-        </p>
+        <p className="text-sm text-fg-3">No feedback yet. Ask a question or say how you used it.</p>
       ) : (
         <ul className="flex flex-col gap-4">
           {comments.map((c) => (
@@ -68,29 +66,22 @@ function Comment({
 
   return (
     <li
-      className={
-        depth > 0
-          ? "border-l border-[color:var(--color-line-soft)] pl-4"
-          : undefined
-      }
+      className={depth > 0 ? "border-l border-border pl-4" : undefined}
     >
       <div className="panel p-4">
-        <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="mono text-xs text-[color:var(--color-brass)]">
-            {node.authorName ?? "unknown"}
-          </span>
-          <span className="mono text-[0.65rem] text-[color:var(--color-faint)]">
-            {formatDate(node.createdAt)}
-          </span>
+        <div className="mb-1 flex items-center justify-between gap-2 text-sm">
+          <span className="font-medium">{node.authorName ?? "Unknown"}</span>
+          <span className="text-xs text-fg-3">{formatDate(node.createdAt)}</span>
         </div>
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-[color:var(--color-parchment)]">
+        <p className="whitespace-pre-wrap text-sm leading-6 text-fg">
           {node.body}
         </p>
-        <div className="mt-2 flex gap-3">
+        <div className="-mb-1 mt-1 flex gap-1">
           {depth < 4 ? (
             <button
               type="button"
-              className="mono text-[0.65rem] uppercase tracking-wider text-[color:var(--color-muted)] hover:text-[color:var(--color-brass)]"
+              className="btn btn-link btn-sm text-xs"
+              aria-expanded={replying}
               onClick={() => setReplying((r) => !r)}
             >
               {replying ? "Cancel" : "Reply"}
@@ -100,7 +91,7 @@ function Comment({
             <button
               type="button"
               disabled={isPending}
-              className="mono text-[0.65rem] uppercase tracking-wider text-[color:var(--color-faint)] hover:text-[color:var(--color-danger)]"
+              className="btn btn-link btn-sm text-xs hover:text-changes-fg"
               onClick={() =>
                 startTransition(async () => {
                   await deleteComment(node.id);
@@ -168,7 +159,7 @@ function CommentForm({
     startTransition(async () => {
       const res = await addComment(fd);
       if (!res.ok) {
-        setError(res.error ?? "Could not post comment.");
+        setError(res.error ?? "Your comment didn't post. Try again.");
         return;
       }
       setBody("");
@@ -183,19 +174,22 @@ function CommentForm({
         rows={compact ? 2 : 3}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        placeholder={parentId ? "Write a reply…" : "Share feedback or a question…"}
+        aria-label={parentId ? "Your reply" : "Your feedback"}
+        placeholder={parentId ? "Write a reply" : "Share feedback or ask a question"}
         maxLength={5000}
       />
       {error ? (
-        <span className="mono text-xs text-[color:var(--color-danger)]">{error}</span>
+        <span role="alert" className="text-xs text-changes-fg">
+          {error}
+        </span>
       ) : null}
       <div>
         <button
           type="submit"
-          className="btn btn-ghost"
+          className={`btn btn-sm ${parentId ? "btn-ghost" : "btn-primary"}`}
           disabled={isPending || !body.trim()}
         >
-          {isPending ? "Posting…" : parentId ? "Reply" : "Comment"}
+          {isPending ? "Posting..." : parentId ? "Post reply" : "Post feedback"}
         </button>
       </div>
     </form>

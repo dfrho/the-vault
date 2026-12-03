@@ -1,7 +1,19 @@
 import Link from "next/link";
+import { Bell } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getCurrentUser, isAdmin, isLeader } from "@/lib/authz";
+import { NavLink } from "@/components/NavLink";
 import { SignOutButton } from "@/components/SignOutButton";
+import { ThemeToggle } from "@/components/ThemeToggle";
+
+function Count({ n, tone }: { n: number; tone: "pending" | "open" }) {
+  if (n <= 0) return null;
+  return (
+    <span className={`badge badge-${tone} mono px-1.5 py-0 text-[11px]`}>
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}
 
 export async function NavBar() {
   const user = await getCurrentUser();
@@ -10,73 +22,63 @@ export async function NavBar() {
   const [unread, pendingReviews] = await Promise.all([
     prisma.notification.count({ where: { userId: user.id, readAt: null } }),
     isLeader(user.role)
-      ? prisma.post.count({
-          where: {
-            status: { in: ["SUBMITTED", "CHANGES_REQUESTED"] },
-            authorId: { not: user.id },
-          },
-        })
+      ? prisma.post.count({ where: { status: "SUBMITTED", authorId: { not: user.id } } })
       : Promise.resolve(0),
   ]);
 
+  const links = (
+    <>
+      <NavLink href="/">Vault</NavLink>
+      <NavLink href="/posts/new">Add an entry</NavLink>
+      {isLeader(user.role) ? (
+        <NavLink href="/review">
+          Review <Count n={pendingReviews} tone="pending" />
+        </NavLink>
+      ) : null}
+      {isAdmin(user.role) ? <NavLink href="/admin">Access</NavLink> : null}
+    </>
+  );
+
   return (
-    <header className="sticky top-0 z-20 border-b border-[color:var(--color-line)] bg-[color:var(--color-ink-2)]/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
-        <Link href="/" className="flex items-baseline gap-2">
-          <span className="display text-lg font-700 tracking-tight text-[color:var(--color-parchment)]">
-            THE VAULT
+    <header className="sticky top-0 z-20 border-b border-border bg-surface/90 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 sm:px-6">
+        <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold tracking-[-0.4px]">
+          <span
+            aria-hidden
+            className="mono inline-flex size-6 items-center justify-center rounded-md bg-primary text-[11px] text-on-primary"
+          >
+            V
           </span>
-          <span className="eyebrow hidden sm:inline">Team AI archive</span>
+          The Vault
         </Link>
 
-        <nav className="flex items-center gap-4 text-sm">
-          <NavLink href="/">Vault</NavLink>
-          <NavLink href="/posts/new">Contribute</NavLink>
-          {isLeader(user.role) ? (
-            <NavLink href="/review">
-              Review
-              {pendingReviews > 0 ? (
-                <span className="ml-1 rounded-full bg-[color:var(--color-brass)] px-1.5 py-0.5 text-[0.6rem] text-[#241a08]">
-                  {pendingReviews}
-                </span>
-              ) : null}
-            </NavLink>
-          ) : null}
-          {isAdmin(user.role) ? <NavLink href="/admin">Admin</NavLink> : null}
-          <NavLink href="/notifications">
-            <span aria-hidden>🔔</span>
-            {unread > 0 ? (
-              <span className="ml-1 rounded-full bg-[color:var(--color-verdigris)] px-1.5 py-0.5 text-[0.6rem] text-[#06231b]">
-                {unread}
-              </span>
-            ) : null}
-          </NavLink>
+        <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+          {links}
+        </nav>
 
-          <div className="ml-2 hidden items-center gap-2 border-l border-[color:var(--color-line)] pl-3 md:flex">
-            <span className="mono text-xs text-[color:var(--color-muted)]">
-              {user.name ?? user.email}
-            </span>
+        <div className="ml-auto flex items-center gap-2">
+          <NavLink
+            href="/notifications"
+            label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+          >
+            <Bell aria-hidden size={16} />
+            <Count n={unread} tone="open" />
+          </NavLink>
+          <ThemeToggle />
+          <div className="hidden items-center gap-2 border-l border-border pl-3 md:flex">
+            <span className="hidden max-w-40 truncate text-sm text-fg-2 lg:inline">{user.name ?? user.email}</span>
             <SignOutButton />
           </div>
-        </nav>
+        </div>
       </div>
-    </header>
-  );
-}
 
-function NavLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className="mono uppercase tracking-wider text-xs text-[color:var(--color-muted)] transition-colors hover:text-[color:var(--color-brass)]"
-    >
-      {children}
-    </Link>
+      {/* Mobile: links scroll on their own row. */}
+      <nav aria-label="Main" className="flex items-center gap-1 overflow-x-auto border-t border-border px-3 py-1.5 md:hidden">
+        {links}
+        <span className="ml-auto pl-2">
+          <SignOutButton />
+        </span>
+      </nav>
+    </header>
   );
 }

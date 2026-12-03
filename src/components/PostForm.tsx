@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
 import type { PostType } from "@prisma/client";
+import { Paperclip, X } from "lucide-react";
 import { MarkdownView } from "@/components/MarkdownView";
 import { typeMeta } from "@/lib/posts";
 import { createPost, updatePost, type ActionResult } from "@/app/actions/posts";
@@ -95,13 +96,15 @@ export function PostForm({
           ? await updatePost(initial.id, fd)
           : await createPost(fd);
       if (!res.ok) {
-        setError(res.error ?? "Something went wrong.");
+        setError(res.error ?? "That didn't save. Try again.");
         return;
       }
       router.push(`/posts/${res.postId}`);
       router.refresh();
     });
   }
+
+  const fileCount = keptExisting.length + files.length;
 
   return (
     <form
@@ -111,27 +114,29 @@ export function PostForm({
         submit("submit");
       }}
     >
-      {/* type selector */}
-      <div>
-        <span className="label">Type</span>
-        <div className="flex flex-wrap gap-2">
-          {TYPES.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setType(t)}
-              className={`btn ${type === t ? "btn-primary" : "btn-ghost"}`}
-              style={
-                type === t
-                  ? { backgroundColor: typeMeta[t].colorVar, color: "#241a08" }
-                  : undefined
-              }
-            >
-              {typeMeta[t].label}
-            </button>
-          ))}
+      <fieldset>
+        <legend className="label">Type</legend>
+        <div role="radiogroup" className="inline-flex rounded-[var(--radius-control)] bg-surface-2 p-0.5">
+          {TYPES.map((t) => {
+            const on = type === t;
+            return (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setType(t)}
+                className={`inline-flex min-h-9 items-center gap-2 rounded-[5px] px-4 text-sm transition-colors ${
+                  on ? "bg-surface text-fg shadow-[var(--shadow-card)]" : "text-fg-2 hover:text-fg"
+                }`}
+              >
+                <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: typeMeta[t].colorVar }} />
+                {typeMeta[t].label}
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </fieldset>
 
       <div>
         <label className="label" htmlFor="title">
@@ -142,8 +147,9 @@ export function PostForm({
           className="field"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="e.g. Frontend design skill for distinctive UI"
+          placeholder="Frontend design skill for distinctive UI"
           maxLength={140}
+          required
         />
       </div>
 
@@ -157,43 +163,63 @@ export function PostForm({
           rows={2}
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
-          placeholder="One or two lines on what this is and when to reach for it."
+          placeholder="What it is and when to reach for it, in a line or two."
           maxLength={400}
+          aria-describedby="summary-hint"
         />
+        <p id="summary-hint" className="hint">
+          Shows on the card in the vault. {summary.length}/400
+        </p>
       </div>
 
       <div>
-        <div className="mb-2 flex items-center justify-between">
-          <span className="label mb-0">Content (markdown)</span>
-          <button
-            type="button"
-            className="mono text-xs uppercase tracking-wider text-[color:var(--color-muted)] hover:text-[color:var(--color-brass)]"
-            onClick={() => setPreview((p) => !p)}
-          >
-            {preview ? "Edit" : "Preview"}
-          </button>
+        <div className="mb-1.5 flex items-center justify-between">
+          <label className="label mb-0" htmlFor="body">
+            Content
+          </label>
+          <div className="inline-flex rounded-[var(--radius-control)] bg-surface-2 p-0.5 text-xs">
+            {(["Write", "Preview"] as const).map((mode) => {
+              const on = (mode === "Preview") === preview;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setPreview(mode === "Preview")}
+                  className={`min-h-7 rounded-[5px] px-3 ${on ? "bg-surface text-fg shadow-[var(--shadow-card)]" : "text-fg-2"}`}
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
         </div>
         {preview ? (
-          <div className="panel min-h-40 p-4">
+          <div className="min-h-64 rounded-[var(--radius-control)] border border-border bg-surface p-4">
             {body.trim() ? (
               <MarkdownView>{body}</MarkdownView>
             ) : (
-              <p className="text-[color:var(--color-faint)]">Nothing to preview yet.</p>
+              <p className="text-sm text-fg-3">Nothing to preview yet.</p>
             )}
           </div>
         ) : (
           <textarea
-            className="field min-h-64 resize-y font-mono text-sm"
+            id="body"
+            className="field mono min-h-64 resize-y text-[13px] leading-5"
             value={body}
             onChange={(e) => setBody(e.target.value)}
-            placeholder={"# Overview\n\nExplain the skill / prompt / project, how to use it, and any gotchas."}
+            aria-describedby="body-hint"
+            placeholder={"# Overview\n\nWhat it does, how to use it and any gotchas."}
           />
         )}
+        <p id="body-hint" className="hint">
+          Markdown, including tables and code blocks.
+        </p>
       </div>
 
       <div>
         <label className="label" htmlFor="tags">
-          Tags (comma separated)
+          Tags
         </label>
         <input
           id="tags"
@@ -201,67 +227,43 @@ export function PostForm({
           value={tags}
           onChange={(e) => setTags(e.target.value)}
           placeholder="frontend, design, tailwind"
+          aria-describedby="tags-hint"
         />
+        <p id="tags-hint" className="hint">
+          Separate with commas. Up to 12.
+        </p>
       </div>
 
-      {/* attachments */}
       <div>
         <span className="label">Files</span>
-        {keptExisting.length > 0 ? (
-          <ul className="mb-2 flex flex-col gap-1">
+        {fileCount > 0 ? (
+          <ul className="mb-2 divide-y divide-border rounded-[var(--radius-control)] border border-border">
             {keptExisting.map((a) => (
-              <li
+              <FileRow
                 key={a.id}
-                className="mono flex items-center justify-between gap-2 rounded border border-[color:var(--color-line)] px-3 py-1.5 text-xs"
-              >
-                <span className="truncate">
-                  {a.filename}{" "}
-                  <span className="text-[color:var(--color-faint)]">
-                    ({(a.sizeBytes / 1024).toFixed(0)} KB)
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="text-[color:var(--color-danger)] hover:underline"
-                  onClick={() => setRemoveIds((r) => [...r, a.id])}
-                >
-                  remove
-                </button>
-              </li>
+                name={a.filename}
+                size={a.sizeBytes}
+                onRemove={() => setRemoveIds((r) => [...r, a.id])}
+              />
             ))}
-          </ul>
-        ) : null}
-
-        {files.length > 0 ? (
-          <ul className="mb-2 flex flex-col gap-1">
             {files.map((f, i) => (
-              <li
+              <FileRow
                 key={`${f.name}-${i}`}
-                className="mono flex items-center justify-between gap-2 rounded border border-[color:var(--color-line-soft)] px-3 py-1.5 text-xs text-[color:var(--color-muted)]"
-              >
-                <span className="truncate">
-                  {f.name}{" "}
-                  <span className="text-[color:var(--color-faint)]">
-                    ({(f.size / 1024).toFixed(0)} KB)
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  className="text-[color:var(--color-danger)] hover:underline"
-                  onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
-                >
-                  remove
-                </button>
-              </li>
+                name={f.name}
+                size={f.size}
+                pending
+                onRemove={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+              />
             ))}
           </ul>
         ) : null}
 
         <input
           ref={fileInputRef}
+          id="files"
           type="file"
           multiple
-          className="hidden"
+          className="sr-only"
           onChange={(e) => {
             const picked = Array.from(e.target.files ?? []);
             const tooBig = picked.find((f) => f.size > MAX_UPLOAD_BYTES);
@@ -275,35 +277,59 @@ export function PostForm({
         />
         <button
           type="button"
-          className="btn btn-ghost"
+          className="btn btn-ghost btn-sm"
+          disabled={fileCount >= MAX_FILES_PER_ENTRY}
           onClick={() => fileInputRef.current?.click()}
         >
-          + Add files
+          <Paperclip aria-hidden size={14} />
+          Add files
         </button>
-        <p className="mono mt-1 text-[0.65rem] text-[color:var(--color-faint)]">
-          Up to 5 MB per file. No customer data or personal information.
+        <p className="hint">
+          Up to {MAX_UPLOAD_BYTES / 1_048_576} MB per file, {MAX_FILES_PER_ENTRY} files. No customer data or personal
+          information.
         </p>
       </div>
 
       {error ? (
-        <p className="mono rounded border border-[color:var(--color-danger)] bg-[color:var(--color-danger)]/10 px-3 py-2 text-sm text-[color:var(--color-danger)]">
+        <p role="alert" className="alert-error">
           {error}
         </p>
       ) : null}
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-2 border-t border-border pt-6">
         <button type="submit" className="btn btn-primary" disabled={isPending}>
-          {isPending ? "Saving…" : isEdit ? "Save & resubmit" : "Submit for feedback"}
+          {isPending ? "Saving..." : "Submit for review"}
         </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          disabled={isPending}
-          onClick={() => submit("draft")}
-        >
-          Save as draft
+        <button type="button" className="btn btn-ghost" disabled={isPending} onClick={() => submit("draft")}>
+          Save draft
         </button>
       </div>
     </form>
+  );
+}
+
+function FileRow({
+  name,
+  size,
+  pending,
+  onRemove,
+}: {
+  name: string;
+  size: number;
+  pending?: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <li className="flex min-h-11 items-center justify-between gap-3 px-3 text-sm">
+      <span className="mono min-w-0 truncate">
+        {name}{" "}
+        <span className="text-fg-3">
+          {Math.max(1, Math.round(size / 1024))} KB{pending ? " · uploads on save" : ""}
+        </span>
+      </span>
+      <button type="button" className="btn btn-link btn-sm hover:text-changes-fg" aria-label={`Remove ${name}`} onClick={onRemove}>
+        <X aria-hidden size={14} />
+      </button>
+    </li>
   );
 }

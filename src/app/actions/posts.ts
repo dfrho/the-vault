@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/authz";
 import { postInputSchema } from "@/lib/validation";
 import { notify, postUrl } from "@/lib/notifications";
 import { deleteBlobs, verifyUploads } from "@/lib/attachments";
+import { adminEmail } from "@/lib/access";
 
 export type ActionResult = { ok: boolean; error?: string; postId?: string };
 
@@ -27,8 +28,16 @@ async function notifyLeadersOfSubmission(
   title: string,
   authorId: string,
 ) {
+  // Recipients come from the allowlist (the source of truth), not User.role.
+  const reviewerEmails = (
+    await prisma.allowlistEntry.findMany({
+      where: { designatedRole: { in: ["LEADER", "ADMIN"] } },
+      select: { email: true },
+    })
+  ).map((e) => e.email);
+  if (adminEmail()) reviewerEmails.push(adminEmail());
   const leaders = await prisma.user.findMany({
-    where: { role: { in: ["LEADER", "ADMIN"] }, id: { not: authorId } },
+    where: { email: { in: reviewerEmails }, id: { not: authorId } },
     select: { id: true },
   });
   await notify({

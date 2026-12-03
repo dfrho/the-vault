@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/authz";
+import { canViewPost, requireUser } from "@/lib/authz";
 import { commentSchema } from "@/lib/validation";
 import { notify } from "@/lib/notifications";
 
@@ -22,9 +22,10 @@ export async function addComment(
 
   const post = await prisma.post.findUnique({
     where: { id: parsed.data.postId },
-    select: { authorId: true, title: true },
+    select: { authorId: true, title: true, status: true },
   });
-  if (!post) return { ok: false, error: "Post not found." };
+  if (!post || !canViewPost(post, user)) return { ok: false, error: "Post not found." };
+  if (post.status === "DRAFT") return { ok: false, error: "Drafts can't get feedback yet." };
 
   if (parsed.data.parentId) {
     const parent = await prisma.comment.findUnique({

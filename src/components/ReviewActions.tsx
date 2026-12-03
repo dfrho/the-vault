@@ -19,9 +19,7 @@ export function ReviewActions({
 
   if (isOwnPost) {
     return (
-      <p className="mono text-xs text-[color:var(--color-faint)]">
-        This is your submission — the other leader must review it.
-      </p>
+      <p className="text-sm text-fg-2">This is your entry, so the other leader reviews it.</p>
     );
   }
 
@@ -34,7 +32,7 @@ export function ReviewActions({
     startTransition(async () => {
       const res = await reviewPost(fd);
       if (!res.ok) {
-        setError(res.error ?? "Could not submit review.");
+        setError(res.error ?? "Your review didn't save. Try again.");
         return;
       }
       setNote("");
@@ -44,25 +42,31 @@ export function ReviewActions({
 
   return (
     <div className="flex flex-col gap-3">
+      <label htmlFor="review-note" className="label mb-0">
+        Note to the author
+      </label>
       <textarea
+        id="review-note"
         className="field resize-y"
-        rows={2}
+        rows={3}
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        placeholder="Optional note on approval — required when requesting changes."
+        placeholder="Optional when approving. Required when you ask for changes."
         maxLength={5000}
       />
       {error ? (
-        <span className="mono text-xs text-[color:var(--color-danger)]">{error}</span>
+        <span role="alert" className="text-sm text-changes-fg">
+          {error}
+        </span>
       ) : null}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           className="btn btn-approve"
           disabled={isPending}
           onClick={() => run("APPROVE")}
         >
-          {isPending ? "Working…" : "Approve"}
+          {isPending ? "Saving..." : "Approve"}
         </button>
         <button
           type="button"

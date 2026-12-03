@@ -12,11 +12,19 @@ export default async function AppLayout({
 
   return (
     <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:shadow-[var(--shadow-float)]"
+      >
+        Skip to content
+      </a>
       <NavBar />
-      <div className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">{children}</div>
-      <footer className="border-t border-[color:var(--color-line)] px-5 py-6 text-center">
-        <p className="mono text-[0.65rem] text-[color:var(--color-faint)]">
-          The Vault · internal team archive · keep entries free of PII
+      <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        {children}
+      </main>
+      <footer className="border-t border-border px-4 py-6 text-center">
+        <p className="text-xs text-fg-3">
+          The Vault · internal archive · keep entries free of personal data
         </p>
       </footer>
     </>

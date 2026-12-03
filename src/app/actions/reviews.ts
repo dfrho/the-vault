@@ -39,18 +39,31 @@ export async function reviewPost(
     return { ok: false, error: "Tell the author what to change. A note is required." };
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.review.create({
-      data: { postId, reviewerId: leader.id, action, note: note || null },
-    });
-    await tx.post.update({
-      where: { id: postId },
+  if (post.status !== "SUBMITTED" && post.status !== "CHANGES_REQUESTED") {
+    return { ok: false, error: "Only submitted entries can be reviewed." };
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const res = await tx.post.updateMany({
+      where: {
+        id: postId,
+        status: { in: ["SUBMITTED", "CHANGES_REQUESTED"] },
+        authorId: { not: leader.id },
+      },
       data:
         action === "APPROVE"
           ? { status: "APPROVED", approvedById: leader.id, approvedAt: new Date() }
           : { status: "CHANGES_REQUESTED", approvedById: null, approvedAt: null },
     });
+    if (res.count !== 1) return false;
+    await tx.review.create({
+      data: { postId, reviewerId: leader.id, action, note: note || null },
+    });
+    return true;
   });
+  if (!updated) {
+    return { ok: false, error: "This entry changed while you were reviewing. Reload and try again." };
+  }
 
   const leaderName = leader.name ?? "A leader";
   if (action === "APPROVE") {

@@ -14,6 +14,11 @@ const CAP_ERROR = `There are already ${LEADER_CAP} leaders. Remove one before ad
 
 class UserError extends Error {}
 
+/** Security event log: who did what, without email addresses. */
+function audit(event: string, actorId: string, detail: Record<string, unknown> = {}) {
+  console.info(JSON.stringify({ event, actorId, ...detail, ts: new Date().toISOString() }));
+}
+
 /** Admins (bootstrap or designated) are never changed by these actions. */
 async function adminEmails(tx: Prisma.TransactionClient, emails: string[]): Promise<Set<string>> {
   const entries = await tx.allowlistEntry.findMany({
@@ -74,6 +79,7 @@ export async function addAllowlistEmails(formData: FormData): Promise<Result> {
     return fail(e);
   }
 
+  audit("allowlist_add", admin.id, { count: emails.length, asLeader });
   revalidatePath("/admin");
   return { ok: true, added: emails.length };
 }
@@ -87,14 +93,18 @@ export async function removeAllowlistEmail(email: string): Promise<Result> {
   if (normalized === adminEmail()) {
     return { ok: false, error: "The bootstrap admin is set in the environment and can't be removed here." };
   }
-  await prisma.allowlistEntry.deleteMany({ where: { email: normalized } });
+  await prisma.$transaction([
+    prisma.allowlistEntry.deleteMany({ where: { email: normalized } }),
+    prisma.user.updateMany({ where: { email: normalized }, data: { role: "MEMBER" } }),
+  ]);
+  audit("allowlist_remove", admin.id);
   revalidatePath("/admin");
   return { ok: true };
 }
 
 /** Appoint or unset a team leader. The person must already be on the allowlist. */
 export async function setLeader(email: string, makeLeader: boolean): Promise<Result> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const normalized = email.trim().toLowerCase();
 
   try {
@@ -114,6 +124,7 @@ export async function setLeader(email: string, makeLeader: boolean): Promise<Res
     return fail(e);
   }
 
+  audit(makeLeader ? "leader_set" : "leader_unset", admin.id);
   revalidatePath("/admin");
   return { ok: true };
 }

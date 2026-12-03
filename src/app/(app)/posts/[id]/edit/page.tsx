@@ -22,13 +22,11 @@ export default async function EditPostPage({
 
   return (
     <div className="mx-auto max-w-3xl">
-      <header className="mb-6 border-b border-[color:var(--color-line)] pb-4">
-        <p className="eyebrow">Editing</p>
-        <h1 className="display mt-1 text-2xl font-700">Revise your entry</h1>
-        <p className="mt-2 text-sm text-[color:var(--color-muted)]">
-          Saving sends this back into review — an approved entry returns to{" "}
-          <span className="text-[color:var(--color-brass)]">Give your feedback</span>{" "}
-          when edited.
+      <header className="mb-8 flex flex-col gap-2">
+        <h1 className="display-lg">Edit entry.</h1>
+        <p className="text-fg-2">
+          Saving sends it back for review. An approved entry goes back to open for feedback until a
+          leader approves it again.
         </p>
       </header>
       <PostForm

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { get } from "@vercel/blob";
 import { prisma } from "@/lib/db";
-import { getCurrentUser } from "@/lib/authz";
+import { canViewPost, getCurrentUser } from "@/lib/authz";
 
 // Stream an attachment from private Blob storage to signed-in members only.
 export async function GET(
@@ -14,8 +14,11 @@ export async function GET(
   }
 
   const { id } = await params;
-  const attachment = await prisma.attachment.findUnique({ where: { id } });
-  if (!attachment) {
+  const attachment = await prisma.attachment.findUnique({
+    where: { id },
+    include: { post: { select: { status: true, authorId: true } } },
+  });
+  if (!attachment || !canViewPost(attachment.post, user)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 

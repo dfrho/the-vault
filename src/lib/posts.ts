@@ -16,12 +16,12 @@ export function catalogId(type: PostType, serial: number): string {
 
 export const statusMeta: Record<
   PostStatus,
-  { label: string; stampClass: string }
+  { label: string; badgeClass: string }
 > = {
-  DRAFT: { label: "Draft", stampClass: "stamp-draft" },
-  SUBMITTED: { label: "Give your feedback", stampClass: "stamp-feedback" },
-  CHANGES_REQUESTED: { label: "Changes requested", stampClass: "stamp-changes" },
-  APPROVED: { label: "Approved", stampClass: "stamp-approved" },
+  DRAFT: { label: "Draft", badgeClass: "badge-draft" },
+  SUBMITTED: { label: "Open for feedback", badgeClass: "badge-open" },
+  CHANGES_REQUESTED: { label: "Changes requested", badgeClass: "badge-changes" },
+  APPROVED: { label: "Approved", badgeClass: "badge-approved" },
 };
 
 export function formatDate(d: Date | string): string {

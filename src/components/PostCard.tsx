@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { PostStatus, PostType } from "@prisma/client";
+import { MessageSquare, Star } from "lucide-react";
 import { catalogId, typeMeta } from "@/lib/posts";
-import { StatusStamp } from "@/components/StatusStamp";
+import { StatusBadge } from "@/components/StatusBadge";
 
 export type PostCardData = {
   id: string;
@@ -23,50 +24,47 @@ export function PostCard({ post }: { post: PostCardData }) {
   return (
     <Link
       href={`/posts/${post.id}`}
-      className="group panel relative flex flex-col gap-3 overflow-hidden p-5 transition-colors hover:bg-[color:var(--color-panel-2)]"
+      className="panel group relative flex flex-col gap-3 overflow-hidden p-5 transition-shadow hover:shadow-[var(--shadow-float)]"
     >
-      {/* type spine */}
-      <span
-        aria-hidden
-        className="absolute left-0 top-0 h-full w-1.5"
-        style={{ backgroundColor: t.colorVar }}
-      />
-      <div className="flex items-start justify-between gap-3 pl-2">
-        <div className="flex flex-col gap-1">
-          <span className="mono text-xs" style={{ color: t.colorVar }}>
-            {catalogId(post.type, post.serial)} · {t.label}
-          </span>
-          <h3 className="display text-lg font-600 leading-snug text-[color:var(--color-parchment)]">
-            {post.title}
-          </h3>
-        </div>
-        <StatusStamp status={post.status} by={post.approvedByName} />
+      {/* type rule */}
+      <span aria-hidden className="absolute inset-y-0 left-0 w-0.5" style={{ backgroundColor: t.colorVar }} />
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="mono text-xs" style={{ color: t.colorVar }}>
+          {catalogId(post.type, post.serial)} · {t.label}
+        </span>
+        <StatusBadge status={post.status} by={post.approvedByName} />
       </div>
 
-      <p className="pl-2 text-sm leading-relaxed text-[color:var(--color-muted)] line-clamp-3">
-        {post.summary}
-      </p>
+      <h3 className="display-sm text-fg group-hover:underline group-hover:underline-offset-4">
+        {post.title}
+      </h3>
+
+      <p className="line-clamp-3 text-sm leading-5 text-fg-2">{post.summary}</p>
 
       {post.tags.length > 0 ? (
-        <div className="flex flex-wrap gap-1.5 pl-2">
+        <div className="flex flex-wrap gap-1.5">
           {post.tags.slice(0, 5).map((tag) => (
-            <span
-              key={tag}
-              className="mono rounded-full border border-[color:var(--color-line)] px-2 py-0.5 text-[0.65rem] text-[color:var(--color-faint)]"
-            >
+            <span key={tag} className="badge badge-draft mono font-normal">
               {tag}
             </span>
           ))}
         </div>
       ) : null}
 
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[color:var(--color-line-soft)] pl-2 pt-3 text-xs text-[color:var(--color-faint)]">
-        <span className="mono truncate">{post.authorName ?? "unknown"}</span>
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-fg-3">
+        <span className="truncate">{post.authorName ?? "Unknown"}</span>
         <span className="mono flex items-center gap-3">
-          <span title="average rating">
-            ★ {post.ratingCount > 0 ? post.avgStars.toFixed(1) : "—"}
+          <span className="inline-flex items-center gap-1">
+            <Star aria-hidden size={12} />
+            <span className="sr-only">Average rating</span>
+            {post.ratingCount > 0 ? post.avgStars.toFixed(1) : "None"}
           </span>
-          <span title="comments">💬 {post.commentCount}</span>
+          <span className="inline-flex items-center gap-1">
+            <MessageSquare aria-hidden size={12} />
+            <span className="sr-only">Comments</span>
+            {post.commentCount}
+          </span>
         </span>
       </div>
     </Link>

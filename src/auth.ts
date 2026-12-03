@@ -38,7 +38,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       }
 
       const { allowed, role } = await resolveAccess(email);
-      if (!allowed) return false;
+      if (!allowed) {
+        console.info(JSON.stringify({ event: "sign_in_denied", reason: "not_allowlisted" }));
+        return false;
+      }
 
       // Upsert our own User row (we don't use a DB adapter). The stored role is
       // informational; authorization reads the allowlist on every request.

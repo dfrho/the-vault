@@ -20,9 +20,6 @@ export default async function ReviewPage() {
     },
   });
 
-  const mine = posts.filter((p) => p.authorId === user.id);
-  const others = posts.filter((p) => p.authorId !== user.id);
-
   const toCard = (p: (typeof posts)[number]): PostCardData => ({
     id: p.id,
     serial: p.serial,
@@ -38,44 +35,53 @@ export default async function ReviewPage() {
     commentCount: p._count.comments,
   });
 
+  const waiting = posts.filter((p) => p.status === "SUBMITTED" && p.authorId !== user.id);
+  const sentBack = posts.filter((p) => p.status === "CHANGES_REQUESTED");
+  const mine = posts.filter((p) => p.status === "SUBMITTED" && p.authorId === user.id);
+
   return (
-    <div className="flex flex-col gap-8">
-      <header className="border-b border-[color:var(--color-line)] pb-6">
-        <p className="eyebrow">Leader queue</p>
-        <h1 className="display mt-1 text-3xl font-700 tracking-tight">
-          Awaiting review
-        </h1>
-        <p className="mt-2 text-[color:var(--color-muted)]">
-          Approve entries or send them back with a note. Either leader can
-          approve — you can&apos;t review your own submissions.
+    <div className="flex flex-col gap-10">
+      <header className="flex max-w-2xl flex-col gap-2">
+        <h1 className="display-lg">Waiting for review.</h1>
+        <p className="text-fg-2">
+          Approve it or send it back with a note. You can&apos;t review your own entries. Oldest first.
         </p>
       </header>
 
-      {others.length === 0 ? (
-        <div className="panel p-10 text-center">
-          <p className="display text-lg">Queue is clear</p>
-          <p className="mt-1 text-sm text-[color:var(--color-muted)]">
-            Nothing is waiting on your review right now.
-          </p>
+      {waiting.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-[var(--radius-dialog)] bg-surface-2 px-6 py-12 text-center">
+          <p className="display-sm">You&apos;re all caught up.</p>
+          <p className="text-sm text-fg-2">New submissions show up here.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {others.map((p) => (
-            <PostCard key={p.id} post={toCard(p)} />
-          ))}
-        </div>
+        <Grid posts={waiting.map(toCard)} />
       )}
 
+      {sentBack.length > 0 ? (
+        <Section title="Sent back to the author" posts={sentBack.map(toCard)} />
+      ) : null}
       {mine.length > 0 ? (
-        <section className="flex flex-col gap-3">
-          <h2 className="eyebrow">Your own submissions (the other leader reviews)</h2>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {mine.map((p) => (
-              <PostCard key={p.id} post={toCard(p)} />
-            ))}
-          </div>
-        </section>
+        <Section title="Your entries (the other leader reviews these)" posts={mine.map(toCard)} />
       ) : null}
     </div>
+  );
+}
+
+function Grid({ posts }: { posts: PostCardData[] }) {
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {posts.map((p) => (
+        <PostCard key={p.id} post={p} />
+      ))}
+    </div>
+  );
+}
+
+function Section({ title, posts }: { title: string; posts: PostCardData[] }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="eyebrow">{title}</h2>
+      <Grid posts={posts} />
+    </section>
   );
 }

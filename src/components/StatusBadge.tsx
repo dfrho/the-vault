@@ -1,7 +1,7 @@
 import type { PostStatus } from "@prisma/client";
 import { statusMeta } from "@/lib/posts";
 
-export function StatusStamp({
+export function StatusBadge({
   status,
   by,
 }: {
@@ -10,11 +10,9 @@ export function StatusStamp({
 }) {
   const meta = statusMeta[status];
   return (
-    <span className={`stamp ${meta.stampClass}`} title={meta.label}>
+    <span className={`badge ${meta.badgeClass}`}>
       {meta.label}
-      {status === "APPROVED" && by ? (
-        <span className="opacity-70">· {by}</span>
-      ) : null}
+      {status === "APPROVED" && by ? <span className="opacity-80">· {by}</span> : null}
     </span>
   );
 }
