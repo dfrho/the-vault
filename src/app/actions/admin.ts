@@ -8,6 +8,7 @@ import { adminEmail } from "@/lib/access";
 import { LEADER_CAP } from "@/lib/constants";
 import { exceedsLeaderCap } from "@/lib/policy";
 import { parseEmailList } from "@/lib/validation";
+import { recordSecurityEvent } from "@/lib/security";
 
 type Result = { ok: boolean; error?: string; added?: number };
 
@@ -16,8 +17,8 @@ const CAP_ERROR = `There are already ${LEADER_CAP} leaders. Remove one before ad
 class UserError extends Error {}
 
 /** Security event log: who did what, without email addresses. */
-function audit(event: string, actorId: string, detail: Record<string, unknown> = {}) {
-  console.info(JSON.stringify({ event, actorId, ...detail, ts: new Date().toISOString() }));
+function audit(event: string, actorId: string, detail: Record<string, string | number | boolean | null> = {}) {
+  return recordSecurityEvent(event, actorId, detail);
 }
 
 /** Admins (bootstrap or designated) are never changed by these actions. */
@@ -79,7 +80,7 @@ export async function addAllowlistEmails(formData: FormData): Promise<Result> {
     return fail(e);
   }
 
-  audit("allowlist_add", admin.id, { count: emails.length, asLeader });
+  await audit("allowlist_add", admin.id, { count: emails.length, asLeader });
   revalidatePath("/admin");
   return { ok: true, added: emails.length };
 }
@@ -97,7 +98,7 @@ export async function removeAllowlistEmail(email: string): Promise<Result> {
     prisma.allowlistEntry.deleteMany({ where: { email: normalized } }),
     prisma.user.updateMany({ where: { email: normalized }, data: { role: "MEMBER" } }),
   ]);
-  audit("allowlist_remove", admin.id);
+  await audit("allowlist_remove", admin.id);
   revalidatePath("/admin");
   return { ok: true };
 }
@@ -124,7 +125,7 @@ export async function setLeader(email: string, makeLeader: boolean): Promise<Res
     return fail(e);
   }
 
-  audit(makeLeader ? "leader_set" : "leader_unset", admin.id);
+  await audit(makeLeader ? "leader_set" : "leader_unset", admin.id);
   revalidatePath("/admin");
   return { ok: true };
 }

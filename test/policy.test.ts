@@ -5,8 +5,10 @@ import {
   canViewPost,
   checkReview,
   exceedsLeaderCap,
+  isCronAuthorized,
   isOwnUploadPath,
   oneLine,
+  selectOrphanBlobs,
 } from "../src/lib/policy";
 import { LEADER_CAP } from "../src/lib/constants";
 
@@ -76,4 +78,32 @@ test("uploads must sit in the uploader's own folder", () => {
 test("oneLine strips line breaks that could inject email headers", () => {
   assert.equal(oneLine("Title\r\nBcc: someone"), "Title Bcc: someone");
   assert.equal(oneLine("x".repeat(300)).length, 200);
+});
+
+test("selectOrphanBlobs keeps referenced, recent and other-database uploads", () => {
+  const now = Date.parse("2026-12-03T12:00:00Z");
+  const day = 24 * 60 * 60 * 1000;
+  const old = new Date(now - 2 * day);
+  const recent = new Date(now - 60 * 60 * 1000);
+  const blobs = [
+    { pathname: "uploads/u1/saved.md", uploadedAt: old },
+    { pathname: "uploads/u1/orphan.md", uploadedAt: old },
+    { pathname: "uploads/u2/in-progress.md", uploadedAt: recent },
+    { pathname: "uploads/someone-elses-db/old.md", uploadedAt: old },
+    { pathname: "other/old.md", uploadedAt: old },
+  ];
+  const users = new Set(["u1", "u2"]);
+  assert.deepEqual(selectOrphanBlobs(blobs, new Set(["uploads/u1/saved.md"]), users, now, day), [
+    "uploads/u1/orphan.md",
+  ]);
+});
+
+test("isCronAuthorized fails closed without a strong secret", () => {
+  const secret = "s".repeat(32);
+  assert.equal(isCronAuthorized(`Bearer ${secret}`, secret), true);
+  assert.equal(isCronAuthorized("Bearer wrong", secret), false);
+  assert.equal(isCronAuthorized(null, secret), false);
+  assert.equal(isCronAuthorized("Bearer ", ""), false);
+  assert.equal(isCronAuthorized("Bearer undefined", undefined), false);
+  assert.equal(isCronAuthorized("Bearer short", "short"), false);
 });

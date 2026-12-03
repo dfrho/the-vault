@@ -42,6 +42,7 @@ enum NotificationType {
   CHANGES_REQUESTED // to author
   NEW_COMMENT // to author
   NEW_RATING // to author
+  SECURITY_ALERT // to admins: a security event crossed its threshold
 }
 
 model User {
@@ -171,4 +172,18 @@ model Notification {
   createdAt DateTime         @default(now())
 
   @@index([userId])
+}
+
+// Security events: sign-in denials, upload tokens, access changes, alerts.
+// Holds ids and event names only, never email addresses or content. Used for
+// the upload rate limit and threshold alerts; pruned by the daily cron.
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  kind      String
+  actorId   String?
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([kind, createdAt])
+  @@index([actorId, kind, createdAt])
 }

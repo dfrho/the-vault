@@ -6,6 +6,8 @@ export function isPublicPath(pathname: string): boolean {
   return (
     pathname === "/login" ||
     pathname.startsWith("/api/auth") ||
+    // Vercel Cron has no session; the route checks CRON_SECRET itself.
+    pathname === "/api/cron/cleanup" ||
     pathname.startsWith("/_next") ||
     pathname === "/favicon.ico"
   );

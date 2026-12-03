@@ -61,13 +61,23 @@ npm run test:e2e
 
 1. Import the repo into Vercel.
 2. From the Vercel Marketplace, add **Neon** (sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`) and a **private Blob store** (sets `BLOB_READ_WRITE_TOKEN`).
-3. Set `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ADMIN_EMAIL`, `EMAIL_PROVIDER=log` and `EMAIL_FROM` for Preview and Production separately.
+3. Set `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ADMIN_EMAIL`, `EMAIL_PROVIDER=log` and `EMAIL_FROM` for Preview and Production separately, and `CRON_SECRET` (32+ random characters) for Production.
 4. Turn on deployment protection for previews.
 5. Set the build command to `npm run vercel-build` so migrations run on deploy.
 
 ## How files work
 
 The browser uploads each file straight to a private Vercel Blob store with a short-lived token from `/api/blob/upload` (signed-in members only, into `uploads/<userId>/`, 5 MB max). On save, the server checks every pathname belongs to the uploader and reads size and type from Blob. Downloads go through `/api/attachments/[id]`, which checks the session and streams the file as an attachment.
+
+## Cleanup, limits and alerts
+
+- **Upload limit:** each member gets up to 30 upload tokens an hour (`UPLOAD_TOKENS_PER_HOUR`).
+- **Daily cron** (`vercel.json`, 04:00 UTC): `/api/cron/cleanup` deletes uploaded files never saved to an entry after 24 hours, and prunes security events older than 90 days. It needs `CRON_SECRET`; without it the route refuses every call.
+- **Security events** are logged as JSON with `"security": true` and kept in the `SecurityEvent` table. When one crosses a threshold in `SECURITY_ALERT_RULES` (for example 10 denied sign-ins in 15 minutes), admins get a notification and an email.
+
+## CI
+
+GitHub Actions runs typecheck, lint, unit tests and `npm audit` on every push and pull request. Dependabot opens weekly update PRs for npm and Actions.
 
 ## Notes
 

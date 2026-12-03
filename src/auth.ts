@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { authConfig } from "@/auth.config";
 import { resolveAccess } from "@/lib/access";
 import { devLoginEnabled } from "@/lib/env";
+import { recordSecurityEvent } from "@/lib/security";
 
 // Local-only sign-in for testing without Google. Off unless AUTH_DEV_LOGIN=true
 // outside production (src/lib/env.ts refuses to start otherwise). It still goes
@@ -39,7 +40,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
       const { allowed, role } = await resolveAccess(email);
       if (!allowed) {
-        console.info(JSON.stringify({ event: "sign_in_denied", reason: "not_allowlisted" }));
+        await recordSecurityEvent("sign_in_denied", null, { reason: "not_allowlisted" });
         return false;
       }
 

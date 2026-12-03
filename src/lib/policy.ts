@@ -43,3 +43,28 @@ export function isOwnUploadPath(userId: string, pathname: string): boolean {
 export function oneLine(value: string, max = 200): string {
   return value.replace(/[\r\n]+/g, " ").slice(0, max);
 }
+
+/**
+ * Blobs under uploads/<userId>/ that no attachment references, whose owner is a
+ * user in this database, and that are older than the grace window.
+ */
+export function selectOrphanBlobs(
+  blobs: { pathname: string; uploadedAt: Date }[],
+  referenced: Set<string>,
+  knownUsers: Set<string>,
+  now: number,
+  graceMs: number,
+): string[] {
+  return blobs
+    .filter((b) => {
+      const [root, userId] = b.pathname.split("/");
+      return root === "uploads" && knownUsers.has(userId) && !referenced.has(b.pathname);
+    })
+    .filter((b) => now - b.uploadedAt.getTime() > graceMs)
+    .map((b) => b.pathname);
+}
+
+/** True when the cron request carries the shared secret. Fails closed if the secret is unset. */
+export function isCronAuthorized(authorization: string | null, secret: string | undefined): boolean {
+  return Boolean(secret) && secret!.length >= 16 && authorization === `Bearer ${secret}`;
+}
