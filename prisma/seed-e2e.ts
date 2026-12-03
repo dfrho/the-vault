@@ -13,6 +13,7 @@ const DOMAIN = "example.com";
 export const email = (name: string) => `${name}@${DOMAIN}`;
 
 async function main() {
+  await prisma.securityEvent.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.review.deleteMany();
   await prisma.comment.deleteMany();

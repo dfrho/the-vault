@@ -32,3 +32,53 @@ jobs:
       # high advisories (effect, deepmerge-ts) until the Prisma 7 migration
       # (audit A03-002). Raise to "high" after that.
       - run: npm audit --omit=dev --audit-level=critical
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vault
+          POSTGRES_PASSWORD: vault
+          POSTGRES_DB: vault_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U vault" --health-interval 5s --health-timeout 5s --health-retries 10
+    # Throwaway database and test-only values; nothing here is a real secret.
+    env:
+      DATABASE_URL: postgresql://vault:vault@localhost:5432/vault_e2e?schema=public
+      DATABASE_URL_UNPOOLED: postgresql://vault:vault@localhost:5432/vault_e2e?schema=public
+      AUTH_SECRET: ci-only-auth-secret-not-used-anywhere-else-[REDACTED_NIP_001]
+      AUTH_URL: http://localhost:3000
+      AUTH_TRUST_HOST: "true"
+      AUTH_DEV_LOGIN: "true"
+      EMAIL_PROVIDER: log
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      - run: npm run db:seed:e2e
+      # Dev server: the test sign-in is refused in production builds.
+      - name: Start dev server
+        run: |
+          npm run dev -- --port 3000 > dev-server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/login && exit 0; sleep 2; done
+          cat dev-server.log; exit 1
+      # Uses the Google Chrome already installed on the runner (channel "chrome").
+      - run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-results
+          path: |
+            test-results/
+            dev-server.log
+          retention-days: 7

@@ -77,7 +77,7 @@ The browser uploads each file straight to a private Vercel Blob store with a sho
 
 ## CI
 
-GitHub Actions runs typecheck, lint, unit tests and `npm audit` on every push and pull request. Dependabot opens weekly update PRs for npm and Actions.
+GitHub Actions runs typecheck, lint, unit tests and `npm audit` on every push and pull request, and a second job runs the Playwright end-to-end tests against a throwaway Postgres and the dev server. On failure it uploads traces and the server log as the `e2e-results` artifact. Dependabot opens weekly update PRs for npm and Actions.
 
 ## Notes
 
