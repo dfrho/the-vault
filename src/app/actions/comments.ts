@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { canViewPost, requireUser } from "@/lib/authz";
+import { canGiveFeedback } from "@/lib/policy";
 import { commentSchema } from "@/lib/validation";
 import { notify } from "@/lib/notifications";
 
@@ -25,7 +26,7 @@ export async function addComment(
     select: { authorId: true, title: true, status: true },
   });
   if (!post || !canViewPost(post, user)) return { ok: false, error: "That entry no longer exists." };
-  if (post.status === "DRAFT") return { ok: false, error: "Drafts can't get feedback yet." };
+  if (!canGiveFeedback(post)) return { ok: false, error: "Drafts can't get feedback yet." };
 
   if (parsed.data.parentId) {
     const parent = await prisma.comment.findUnique({

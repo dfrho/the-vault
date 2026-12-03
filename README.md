@@ -41,8 +41,21 @@ In Google Cloud Console, create an OAuth client and add `{AUTH_URL}/api/auth/cal
 | `npm run vercel-build` | Vercel build: generate, apply migrations, build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
-| `npm test` | Unit tests |
+| `npm test` | Unit tests (`test/`) |
+| `npm run test:e2e` | Playwright end-to-end tests (`e2e/`), see below |
+| `npm run db:seed:e2e` | Reset a local database to the e2e fixture |
 | `npm run db:migrate` / `db:seed` / `db:studio` | Prisma helpers |
+
+## End-to-end tests
+
+They run against a local dev server using the dev sign-in and a fixture database, with your installed Google Chrome.
+
+```bash
+# .env.local needs AUTH_DEV_LOGIN="true" and a local DATABASE_URL
+npm run db:seed:e2e            # wipes and reseeds; refuses non-local databases
+npm run dev
+npm run test:e2e
+```
 
 ## Deploying on Vercel
 

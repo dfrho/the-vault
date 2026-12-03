@@ -3,6 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireLeader } from "@/lib/authz";
+import { checkReview } from "@/lib/policy";
+
+const REVIEW_ERRORS = {
+  self: "You can't review your own entry. The other leader can.",
+  status: "Only submitted entries can be reviewed.",
+  note: "Tell the author what to change. A note is required.",
+} as const;
 import { reviewSchema } from "@/lib/validation";
 import { notify, postUrl } from "@/lib/notifications";
 
@@ -27,20 +34,9 @@ export async function reviewPost(
   });
   if (!post) return { ok: false, error: "That entry no longer exists." };
 
-  // A leader cannot approve or gate their own submission.
-  if (post.authorId === leader.id) {
-    return {
-      ok: false,
-      error: "You can't review your own entry. The other leader can.",
-    };
-  }
-
-  if (action === "REQUEST_CHANGES" && !note.trim()) {
-    return { ok: false, error: "Tell the author what to change. A note is required." };
-  }
-
-  if (post.status !== "SUBMITTED" && post.status !== "CHANGES_REQUESTED") {
-    return { ok: false, error: "Only submitted entries can be reviewed." };
+  const check = checkReview(post, leader.id, action, note);
+  if (!check.ok) {
+    return { ok: false, error: REVIEW_ERRORS[check.reason] };
   }
 
   const updated = await prisma.$transaction(async (tx) => {

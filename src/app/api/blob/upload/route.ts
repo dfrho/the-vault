@@ -1,7 +1,8 @@
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/authz";
-import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES, uploadPrefix } from "@/lib/constants";
+import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES } from "@/lib/constants";
+import { isOwnUploadPath } from "@/lib/policy";
 
 class UploadRefused extends Error {}
 
@@ -20,7 +21,7 @@ export async function POST(request: Request): Promise<NextResponse> {
       onBeforeGenerateToken: async (pathname) => {
         const user = await getCurrentUser();
         if (!user) throw new UploadRefused("Sign in to upload files.");
-        if (!pathname.startsWith(uploadPrefix(user.id)) || pathname.includes("..")) {
+        if (!isOwnUploadPath(user.id, pathname)) {
           throw new UploadRefused("Invalid upload path.");
         }
         return {

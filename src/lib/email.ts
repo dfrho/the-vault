@@ -1,5 +1,6 @@
 import { render } from "@react-email/components";
 import { VaultEmail, type VaultEmailProps } from "@/emails/VaultEmail";
+import { oneLine } from "@/lib/policy";
 
 // Email is isolated behind this module. EMAIL_PROVIDER=log (default) prints to
 // the server console; "resend" sends through the Resend HTTP API. Keep "log"
@@ -13,11 +14,6 @@ type SendArgs = {
 
 const FROM = process.env.EMAIL_FROM || "The Vault <vault@example.com>";
 const PROVIDER = (process.env.EMAIL_PROVIDER || "log").toLowerCase();
-
-/** Strips CR/LF so a title can't add headers to the subject line. */
-function oneLine(value: string): string {
-  return value.replace(/[\r\n]+/g, " ").slice(0, 200);
-}
 
 export async function sendEmail({ to, subject, content }: SendArgs): Promise<void> {
   const recipients = Array.isArray(to) ? to : [to];

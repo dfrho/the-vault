@@ -47,13 +47,7 @@ export function isAdmin(role: Role): boolean {
   return role === "ADMIN";
 }
 
-/** Drafts are visible to their author and admins only. */
-export function canViewPost(
-  post: { status: string; authorId: string },
-  user: SessionUser,
-): boolean {
-  return post.status !== "DRAFT" || post.authorId === user.id || isAdmin(user.role);
-}
+export { canViewPost } from "@/lib/policy";
 
 export async function requireLeader(): Promise<SessionUser> {
   const user = await requireUser();

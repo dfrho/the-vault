@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/authz";
 import { adminEmail } from "@/lib/access";
 import { LEADER_CAP } from "@/lib/constants";
+import { exceedsLeaderCap } from "@/lib/policy";
 import { parseEmailList } from "@/lib/validation";
 
 type Result = { ok: boolean; error?: string; added?: number };
@@ -32,11 +33,10 @@ async function adminEmails(tx: Prisma.TransactionClient, emails: string[]): Prom
 
 /** Leaders after the change must not exceed LEADER_CAP. */
 async function assertLeaderCap(tx: Prisma.TransactionClient, newLeaders: string[]) {
-  if (newLeaders.length === 0) return;
   const others = await tx.allowlistEntry.count({
     where: { designatedRole: "LEADER", email: { notIn: newLeaders } },
   });
-  if (others + newLeaders.length > LEADER_CAP) throw new UserError(CAP_ERROR);
+  if (exceedsLeaderCap(others, newLeaders.length, LEADER_CAP)) throw new UserError(CAP_ERROR);
 }
 
 async function inTransaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {

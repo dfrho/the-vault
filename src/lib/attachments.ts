@@ -1,7 +1,8 @@
 import "server-only";
 import { del, head } from "@vercel/blob";
 import { z } from "zod";
-import { MAX_FILES_PER_ENTRY, MAX_UPLOAD_BYTES, uploadPrefix } from "@/lib/constants";
+import { MAX_FILES_PER_ENTRY, MAX_UPLOAD_BYTES } from "@/lib/constants";
+import { isOwnUploadPath } from "@/lib/policy";
 
 // What the browser reports after a client upload. Only the pathname is trusted
 // after we check it; size and type come from Blob itself (head()).
@@ -35,10 +36,9 @@ export async function verifyUploads(
   const parsed = uploadedSchema.safeParse(json);
   if (!parsed.success) throw new Error("The file list was invalid. Remove the files and add them again.");
 
-  const prefix = uploadPrefix(userId);
   const out: VerifiedAttachment[] = [];
   for (const item of parsed.data) {
-    if (!item.pathname.startsWith(prefix) || item.pathname.includes("..")) {
+    if (!isOwnUploadPath(userId, item.pathname)) {
       throw new Error(`"${item.filename}" wasn't uploaded by you. Add it again.`);
     }
     const meta = await head(item.pathname);
