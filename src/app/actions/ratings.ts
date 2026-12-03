@@ -19,7 +19,7 @@ export async function ratePost(
     where: { id: postId },
     select: { authorId: true, title: true, status: true },
   });
-  if (!post || !canViewPost(post, user)) return { ok: false, error: "Post not found." };
+  if (!post || !canViewPost(post, user)) return { ok: false, error: "That entry no longer exists." };
   if (post.status === "DRAFT") return { ok: false, error: "Drafts can't get feedback yet." };
 
   const existing = await prisma.rating.findUnique({

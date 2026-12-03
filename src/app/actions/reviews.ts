@@ -25,7 +25,7 @@ export async function reviewPost(
     where: { id: postId },
     select: { authorId: true, title: true, status: true },
   });
-  if (!post) return { ok: false, error: "Post not found." };
+  if (!post) return { ok: false, error: "That entry no longer exists." };
 
   // A leader cannot approve or gate their own submission.
   if (post.authorId === leader.id) {

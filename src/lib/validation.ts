@@ -8,12 +8,12 @@ export const postInputSchema = z.object({
   summary: z
     .string()
     .trim()
-    .min(10, "Add a short summary (at least 10 characters).")
+    .min(10, "Add a summary of at least 10 characters.")
     .max(400),
   markdownBody: z
     .string()
     .trim()
-    .min(1, "Add some content — markdown is welcome.")
+    .min(1, "Add the content. Markdown works.")
     .max(100_000),
   tags: z.array(z.string().trim().min(1).max(30)).max(12).default([]),
 });

@@ -56,7 +56,7 @@ export async function addAllowlistEmails(formData: FormData): Promise<Result> {
   const emails = parseEmailList((formData.get("emails") as string) || "");
   const asLeader = formData.get("asLeader") === "on";
   if (emails.length === 0) {
-    return { ok: false, error: "No valid email addresses found." };
+    return { ok: false, error: "No valid email addresses found. Check the list and try again." };
   }
 
   try {
@@ -91,7 +91,7 @@ export async function removeAllowlistEmail(email: string): Promise<Result> {
     return { ok: false, error: "You can't remove your own admin access." };
   }
   if (normalized === adminEmail()) {
-    return { ok: false, error: "The bootstrap admin is set in the environment and can't be removed here." };
+    return { ok: false, error: "That admin is set in the app's environment settings and can't be removed here." };
   }
   await prisma.$transaction([
     prisma.allowlistEntry.deleteMany({ where: { email: normalized } }),

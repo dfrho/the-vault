@@ -104,9 +104,9 @@ export async function updatePost(
   const user = await requireUser();
 
   const post = await prisma.post.findUnique({ where: { id: postId } });
-  if (!post) return { ok: false, error: "Post not found." };
+  if (!post) return { ok: false, error: "That entry no longer exists." };
   if (post.authorId !== user.id && user.role !== "ADMIN") {
-    return { ok: false, error: "You can only edit your own posts." };
+    return { ok: false, error: "You can only edit your own entries." };
   }
 
   const parsed = postInputSchema.safeParse({
@@ -177,9 +177,9 @@ export async function updatePost(
 export async function deletePost(postId: string): Promise<ActionResult> {
   const user = await requireUser();
   const post = await prisma.post.findUnique({ where: { id: postId } });
-  if (!post) return { ok: false, error: "Post not found." };
+  if (!post) return { ok: false, error: "That entry no longer exists." };
   if (post.authorId !== user.id && user.role !== "ADMIN") {
-    return { ok: false, error: "You can only delete your own posts." };
+    return { ok: false, error: "You can only delete your own entries." };
   }
   const files = await prisma.attachment.findMany({
     where: { postId },

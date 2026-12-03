@@ -24,7 +24,7 @@ export async function addComment(
     where: { id: parsed.data.postId },
     select: { authorId: true, title: true, status: true },
   });
-  if (!post || !canViewPost(post, user)) return { ok: false, error: "Post not found." };
+  if (!post || !canViewPost(post, user)) return { ok: false, error: "That entry no longer exists." };
   if (post.status === "DRAFT") return { ok: false, error: "Drafts can't get feedback yet." };
 
   if (parsed.data.parentId) {
@@ -68,7 +68,7 @@ export async function deleteComment(
     where: { id: commentId },
     select: { authorId: true, postId: true },
   });
-  if (!comment) return { ok: false, error: "Comment not found." };
+  if (!comment) return { ok: false, error: "That comment no longer exists." };
   if (comment.authorId !== user.id && user.role !== "ADMIN") {
     return { ok: false, error: "You can only delete your own comments." };
   }
