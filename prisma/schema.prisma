@@ -1,0 +1,172 @@
+// Skills Bank ("The Vault") data model.
+// Postgres via Prisma. Files are stored inline as BYTEA (Attachment.data).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MEMBER
+  LEADER
+  ADMIN
+}
+
+enum PostType {
+  SKILL
+  PROMPT
+  PROJECT
+}
+
+enum PostStatus {
+  DRAFT
+  SUBMITTED // "Give your feedback"
+  CHANGES_REQUESTED
+  APPROVED
+}
+
+enum ReviewAction {
+  APPROVE
+  REQUEST_CHANGES
+}
+
+enum NotificationType {
+  POST_SUBMITTED // to leaders: something needs review
+  POST_APPROVED // to author
+  CHANGES_REQUESTED // to author
+  NEW_COMMENT // to author
+  NEW_RATING // to author
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  image     String?
+  role      Role     @default(MEMBER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  posts         Post[]         @relation("PostAuthor")
+  approvedPosts Post[]         @relation("PostApprover")
+  ratings       Rating[]
+  comments      Comment[]
+  reviews       Review[]
+  notifications Notification[]
+}
+
+// The allowlist is the source of truth for who may sign in. An email must have
+// an entry here (or match ADMIN_EMAIL) to authenticate. designatedRole seeds
+// the User.role when the person first signs in (used to appoint leaders).
+model AllowlistEntry {
+  email          String   @id
+  designatedRole Role     @default(MEMBER)
+  invitedByEmail String?
+  createdAt      DateTime @default(now())
+}
+
+model Post {
+  id           String     @id @default(cuid())
+  serial       Int        @unique @default(autoincrement()) // catalog number
+  type         PostType
+  title        String
+  summary      String
+  markdownBody String     @db.Text
+  tags         String[]   @default([])
+  status       PostStatus @default(SUBMITTED)
+
+  authorId String
+  author   User   @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  approvedById String?
+  approvedBy   User?     @relation("PostApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attachments Attachment[]
+  ratings     Rating[]
+  comments    Comment[]
+  reviews     Review[]
+
+  @@index([status])
+  @@index([type])
+  @@index([authorId])
+}
+
+model Attachment {
+  id        String   @id @default(cuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  filename  String
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([postId])
+}
+
+model Rating {
+  id     String @id @default(cuid())
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stars  Int // 1..5
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([postId, userId])
+  @@index([postId])
+}
+
+model Comment {
+  id       String  @id @default(cuid())
+  postId   String
+  post     Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId String
+  author   User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentId String?
+  parent   Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  Comment[] @relation("CommentReplies")
+  body     String    @db.Text
+
+  createdAt DateTime @default(now())
+
+  @@index([postId])
+  @@index([parentId])
+}
+
+// Audit trail of leader review actions.
+model Review {
+  id         String       @id @default(cuid())
+  postId     String
+  post       Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  reviewerId String
+  reviewer   User         @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+  action     ReviewAction
+  note       String?      @db.Text
+  createdAt  DateTime     @default(now())
+
+  @@index([postId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  postId    String?
+  message   String
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId])
+}
