@@ -1,6 +1,5 @@
-# Local dev parity with Cloud SQL for PostgreSQL.
-# Bring up Postgres alone:      docker-compose up -d db
-# Bring up the whole stack:     docker-compose up --build
+# Local Postgres for development (production uses Neon on Vercel).
+# Start it: docker-compose up -d db
 services:
   db:
     image: postgres:16-alpine
@@ -20,27 +19,6 @@ services:
       timeout: 5s
       retries: 10
 
-  app:
-    build: .
-    container_name: vault-app
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      # Inside the compose network the DB host is "db", not localhost.
-      DATABASE_URL: "postgresql://vault:vault@db:5432/skills_bank?schema=public"
-      AUTH_SECRET: "${AUTH_SECRET:-dev-only-secret-change-me-000000000000000000}"
-      AUTH_URL: "${AUTH_URL:-http://localhost:3000}"
-      AUTH_GOOGLE_ID: "${AUTH_GOOGLE_ID:-}"
-      AUTH_GOOGLE_SECRET: "${AUTH_GOOGLE_SECRET:-}"
-      ADMIN_EMAIL: "${ADMIN_EMAIL:-admin@example.com}"
-      EMAIL_PROVIDER: "${EMAIL_PROVIDER:-log}"
-      EMAIL_FROM: "${EMAIL_FROM:-The Vault <vault@example.com>}"
-      RESEND_API_KEY: "${RESEND_API_KEY:-}"
-      MAX_UPLOAD_BYTES: "${MAX_UPLOAD_BYTES:-5242880}"
-    ports:
-      - "3000:3000"
 
 volumes:
   vault-pgdata:

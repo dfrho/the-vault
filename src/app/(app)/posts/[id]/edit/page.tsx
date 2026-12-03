@@ -32,6 +32,7 @@ export default async function EditPostPage({
         </p>
       </header>
       <PostForm
+        userId={user.id}
         initial={{
           id: post.id,
           type: post.type,

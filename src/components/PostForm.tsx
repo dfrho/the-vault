@@ -2,10 +2,12 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { upload } from "@vercel/blob/client";
 import type { PostType } from "@prisma/client";
 import { MarkdownView } from "@/components/MarkdownView";
 import { typeMeta } from "@/lib/posts";
 import { createPost, updatePost, type ActionResult } from "@/app/actions/posts";
+import { MAX_FILES_PER_ENTRY, MAX_UPLOAD_BYTES, uploadPrefix } from "@/lib/constants";
 
 type ExistingAttachment = { id: string; filename: string; sizeBytes: number };
 
@@ -21,7 +23,13 @@ export type PostFormInitial = {
 
 const TYPES: PostType[] = ["SKILL", "PROMPT", "PROJECT"];
 
-export function PostForm({ initial }: { initial?: PostFormInitial }) {
+export function PostForm({
+  userId,
+  initial,
+}: {
+  userId: string;
+  initial?: PostFormInitial;
+}) {
   const router = useRouter();
   const isEdit = Boolean(initial?.id);
 
@@ -41,7 +49,24 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
     (a) => !removeIds.includes(a.id),
   );
 
-  function buildFormData(intent: "submit" | "draft"): FormData {
+  // Upload new files straight to Vercel Blob (private). The server action then
+  // re-checks each pathname and reads size and type from Blob.
+  async function uploadFiles(): Promise<{ pathname: string; filename: string }[]> {
+    const out = [];
+    for (const f of files) {
+      const blob = await upload(`${uploadPrefix(userId)}${f.name}`, f, {
+        access: "private",
+        handleUploadUrl: "/api/blob/upload",
+      });
+      out.push({ pathname: blob.pathname, filename: f.name });
+    }
+    return out;
+  }
+
+  function buildFormData(
+    intent: "submit" | "draft",
+    uploads: { pathname: string; filename: string }[],
+  ): FormData {
     const fd = new FormData();
     fd.set("type", type);
     fd.set("title", title);
@@ -49,7 +74,7 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
     fd.set("markdownBody", body);
     fd.set("tags", tags);
     fd.set("intent", intent);
-    for (const f of files) fd.append("files", f);
+    fd.set("uploads", JSON.stringify(uploads));
     for (const id of removeIds) fd.append("removeAttachmentIds", id);
     return fd;
   }
@@ -57,7 +82,14 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
   function submit(intent: "submit" | "draft") {
     setError(null);
     startTransition(async () => {
-      const fd = buildFormData(intent);
+      let uploads;
+      try {
+        uploads = await uploadFiles();
+      } catch (e) {
+        setError(`Upload failed: ${(e as Error).message}`);
+        return;
+      }
+      const fd = buildFormData(intent, uploads);
       const res: ActionResult =
         isEdit && initial?.id
           ? await updatePost(initial.id, fd)
@@ -232,7 +264,12 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
           className="hidden"
           onChange={(e) => {
             const picked = Array.from(e.target.files ?? []);
-            setFiles((prev) => [...prev, ...picked]);
+            const tooBig = picked.find((f) => f.size > MAX_UPLOAD_BYTES);
+            if (tooBig) {
+              setError(`"${tooBig.name}" is over ${MAX_UPLOAD_BYTES / 1_048_576} MB. Shrink it or link to it in the description.`);
+            }
+            const ok = picked.filter((f) => f.size <= MAX_UPLOAD_BYTES);
+            setFiles((prev) => [...prev, ...ok].slice(0, MAX_FILES_PER_ENTRY));
             if (fileInputRef.current) fileInputRef.current.value = "";
           }}
         />
@@ -244,7 +281,7 @@ export function PostForm({ initial }: { initial?: PostFormInitial }) {
           + Add files
         </button>
         <p className="mono mt-1 text-[0.65rem] text-[color:var(--color-faint)]">
-          Stored in the database. Keep each file modest (a few MB). No PII, please.
+          Up to 5 MB per file. No customer data or personal information.
         </p>
       </div>
 

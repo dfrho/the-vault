@@ -6,8 +6,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/authz";
 import { postInputSchema } from "@/lib/validation";
 import { notify, postUrl } from "@/lib/notifications";
-
-const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_BYTES || 5_242_880);
+import { deleteBlobs, verifyUploads } from "@/lib/attachments";
 
 export type ActionResult = { ok: boolean; error?: string; postId?: string };
 
@@ -21,39 +20,6 @@ function parseTags(raw: string | null): string[] {
         .filter(Boolean),
     ),
   ).slice(0, 12);
-}
-
-async function readAttachments(
-  files: File[],
-): Promise<
-  {
-    filename: string;
-    mimeType: string;
-    sizeBytes: number;
-    data: Uint8Array<ArrayBuffer>;
-  }[]
-> {
-  const out = [];
-  for (const file of files) {
-    if (!file || file.size === 0) continue;
-    if (file.size > MAX_UPLOAD_BYTES) {
-      throw new Error(
-        `"${file.name}" is larger than the ${(MAX_UPLOAD_BYTES / 1_048_576).toFixed(0)} MB limit.`,
-      );
-    }
-    // Copy into a fresh ArrayBuffer so the type is Uint8Array<ArrayBuffer>,
-    // which is what Prisma's Bytes input expects.
-    const src = new Uint8Array(await file.arrayBuffer());
-    const data = new Uint8Array(new ArrayBuffer(src.byteLength));
-    data.set(src);
-    out.push({
-      filename: file.name,
-      mimeType: file.type || "application/octet-stream",
-      sizeBytes: file.size,
-      data,
-    });
-  }
-  return out;
 }
 
 async function notifyLeadersOfSubmission(
@@ -95,7 +61,7 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
 
   let attachments;
   try {
-    attachments = await readAttachments(formData.getAll("files") as File[]);
+    attachments = await verifyUploads(user.id, formData.get("uploads"));
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
@@ -142,7 +108,7 @@ export async function updatePost(
 
   let newAttachments;
   try {
-    newAttachments = await readAttachments(formData.getAll("files") as File[]);
+    newAttachments = await verifyUploads(user.id, formData.get("uploads"));
   } catch (e) {
     return { ok: false, error: (e as Error).message };
   }
@@ -154,6 +120,13 @@ export async function updatePost(
   const wasApproved = post.status === "APPROVED";
   const isDraft = formData.get("intent") === "draft";
   const nextStatus = isDraft ? "DRAFT" : "SUBMITTED";
+
+  const removed = removeIds.length
+    ? await prisma.attachment.findMany({
+        where: { id: { in: removeIds }, postId },
+        select: { pathname: true },
+      })
+    : [];
 
   await prisma.$transaction(async (tx) => {
     if (removeIds.length) {
@@ -176,6 +149,8 @@ export async function updatePost(
     });
   });
 
+  await deleteBlobs(removed.map((a) => a.pathname));
+
   if (!isDraft) {
     await notifyLeadersOfSubmission(post.id, parsed.data.title, user.id);
   }
@@ -192,7 +167,12 @@ export async function deletePost(postId: string): Promise<ActionResult> {
   if (post.authorId !== user.id && user.role !== "ADMIN") {
     return { ok: false, error: "You can only delete your own posts." };
   }
+  const files = await prisma.attachment.findMany({
+    where: { postId },
+    select: { pathname: true },
+  });
   await prisma.post.delete({ where: { id: postId } });
+  await deleteBlobs(files.map((a) => a.pathname));
   revalidatePath("/");
   redirect("/");
 }

@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { get } from "@vercel/blob";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/authz";
 
-// Serve an attachment's bytes to signed-in members only.
+// Stream an attachment from private Blob storage to signed-in members only.
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -18,15 +19,18 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const body = new Uint8Array(attachment.data);
-  return new NextResponse(body, {
+  const blob = await get(attachment.pathname, { access: "private" });
+  if (!blob || blob.statusCode !== 200) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  return new NextResponse(blob.stream, {
     status: 200,
     headers: {
-      "Content-Type": attachment.mimeType || "application/octet-stream",
-      "Content-Length": String(attachment.sizeBytes),
-      "Content-Disposition": `attachment; filename="${encodeURIComponent(
-        attachment.filename,
-      )}"`,
+      "Content-Type": "application/octet-stream",
+      "Content-Length": String(blob.blob.size),
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(attachment.filename)}`,
+      "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
     },
   });

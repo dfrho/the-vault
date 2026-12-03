@@ -1,5 +1,6 @@
 // Skills Bank ("The Vault") data model.
-// Postgres via Prisma. Files are stored inline as BYTEA (Attachment.data).
+// Postgres via Prisma (Neon on Vercel). File bytes live in Vercel Blob
+// (private); Attachment keeps the blob pathname and metadata.
 
 generator client {
   provider = "prisma-client-js"
@@ -7,7 +8,8 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -106,7 +108,7 @@ model Attachment {
   filename  String
   mimeType  String
   sizeBytes Int
-  data      Bytes
+  pathname  String   @unique // Vercel Blob pathname (private store)
   createdAt DateTime @default(now())
 
   @@index([postId])

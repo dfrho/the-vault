@@ -1,9 +1,10 @@
 import NextAuth from "next-auth";
 import { authConfig } from "@/auth.config";
 
-// Edge middleware: protects every route except the public ones (see authConfig).
-export const { auth: middleware } = NextAuth(authConfig);
-export default middleware;
+// Proxy (Next 16, Node runtime): protects every route except the public ones
+// (see authConfig.callbacks.authorized).
+const { auth } = NextAuth(authConfig);
+export const proxy = auth;
 
 export const config = {
   // Run on all paths except Next internals and static assets.

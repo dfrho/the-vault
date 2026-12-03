@@ -1,120 +1,63 @@
-# The Vault — Team AI Engineering Archive
+# The Vault
 
-A members-only "vault" where the team posts and reviews reusable **Claude Code
-Skills, Prompts, and Projects**. Anyone on the allowlist can contribute; the
-team gives feedback (1–5★ ratings + threaded comments); two designated leaders
-approve. Entries are labeled **"Give your feedback"** until approved.
+The team's archive of Claude Code skills, prompts and projects. Members sign in with Google (allowlist only), add entries, rate them and comment. One of two leaders approves each entry; until then it's open for feedback.
 
-Built with **Next.js 16 (App Router) + React + Tailwind CSS v4**, **Postgres via
-Prisma**, and **Auth.js (NextAuth v5) Google SSO**.
+Built with Next.js 16 (App Router), React 19, Tailwind CSS v4, Prisma 6 on Postgres (Neon), Auth.js v5 with Google, Vercel Blob for files and Resend for email. Hosted on Vercel.
 
-## Features
+- Design system: [docs/DESIGN.md](docs/DESIGN.md)
+- Voice and microcopy: [docs/VOICE.md](docs/VOICE.md)
+- Build plan: [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md)
+- Original static prototype: [docs/prototype/preview.html](docs/prototype/preview.html)
 
-- **Google SSO** gated by an admin-managed **allowlist** — only pre-approved
-  emails can sign in.
-- **Contribute** Skills / Prompts / Projects with a markdown editor (live
-  preview) and file uploads (stored in Postgres).
-- **Feedback**: star ratings (average + count) and threaded comments.
-- **Review workflow**: either of two leaders can **Approve** or **Request
-  changes** (with a note). Leaders can't approve their own posts. Editing an
-  approved post sends it back to review.
-- **Admin** page: manage the allowlist (single or bulk paste) and appoint the
-  two team leaders.
-- **Notifications**: in-app bell + email (on submission, approval, changes
-  requested) via a swappable provider (`log` in dev, Resend in prod).
+> Before any deploy that holds real team data, finish the GRC review. Until then, previews run on seeded test data and email stays on `EMAIL_PROVIDER=log`.
 
-## Design
+## Getting Started
 
-The UI follows `SKILL.md` (frontend-design): a **"specimen archive"** identity —
-deep petrol vault background, brass fittings, and **verdigris** (aged-brass
-patina) for the *Approved* seal. Signature element: angled monospace **status
-stamps**. Type: Space Grotesk (display), Source Serif 4 (prose), JetBrains Mono
-(labels/catalog IDs like `SKL·014`).
-
-## Local development
-
-Requires Node 20+ and Docker (for Postgres).
+Requires Node 20+ and Docker (for local Postgres).
 
 ```bash
-# 1. Install
 npm install
-
-# 2. Configure env
-cp .env.example .env   # then fill in AUTH_GOOGLE_ID / AUTH_GOOGLE_SECRET and ADMIN_EMAIL
-npx auth secret        # writes AUTH_SECRET
-
-# 3. Start Postgres
+cp .env.example .env.local     # fill in AUTH_SECRET, Google OAuth and ADMIN_EMAIL
 docker-compose up -d db
-
-# 4. Apply schema + generate client
-npx prisma migrate deploy   # or: npm run db:migrate (dev)
-npx prisma generate
-
-# 5. Run
-npm run dev                 # http://localhost:3000
+npx prisma migrate dev
+npm run db:seed                # optional sample data
+npm run dev                    # http://localhost:3000
 ```
 
-The **first sign-in with `ADMIN_EMAIL`** is auto-granted ADMIN — then use the
-Admin page to add teammates and appoint leaders. No manual seeding required
-(`npm run db:seed` is available as a convenience).
+The first sign-in with `ADMIN_EMAIL` is granted ADMIN. Use the Access page to add teammates and appoint leaders.
 
-### Google OAuth setup
+File uploads need a Vercel Blob store even locally: create one in the Vercel dashboard, then `vercel env pull .env.local` or copy `BLOB_READ_WRITE_TOKEN` in by hand.
 
-In Google Cloud Console → APIs & Services → Credentials, create an OAuth client
-and add the redirect URI: `{AUTH_URL}/api/auth/callback/google`
-(e.g. `http://localhost:3000/api/auth/callback/google`). Put the client ID/secret
-in `.env`.
+### Google OAuth
 
-## Full stack via Docker
-
-```bash
-docker-compose up --build   # app on :3000, Postgres on :5432; migrations auto-run
-```
+In Google Cloud Console, create an OAuth client and add `{AUTH_URL}/api/auth/callback/google` as a redirect URI for each environment (local, preview, production).
 
 ## Scripts
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Dev server |
-| `npm run build` | Prod build (runs `prisma generate`) |
+| `npm run build` | Production build (runs `prisma generate`) |
+| `npm run vercel-build` | Vercel build: generate, apply migrations, build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
-| `npm test` | Unit tests (validation/formatting helpers) |
+| `npm test` | Unit tests |
 | `npm run db:migrate` / `db:seed` / `db:studio` | Prisma helpers |
 
-## Deployment (Google Cloud)
+## Deploying on Vercel
 
-Designed to run as a container on **Cloud Run** with **Cloud SQL for
-PostgreSQL** (`Dockerfile` emits a standalone server; the entrypoint runs
-`prisma migrate deploy` on boot). Provide the env vars from `.env.example` as
-Cloud Run secrets/vars and point `DATABASE_URL` at Cloud SQL.
+1. Import the repo into Vercel.
+2. From the Vercel Marketplace, add **Neon** (sets `DATABASE_URL`; set `DIRECT_URL` to the unpooled URL) and a **private Blob store** (sets `BLOB_READ_WRITE_TOKEN`).
+3. Set `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ADMIN_EMAIL`, `EMAIL_PROVIDER=log` and `EMAIL_FROM` for Preview and Production separately.
+4. Turn on deployment protection for previews.
+5. Set the build command to `npm run vercel-build` so migrations run on deploy.
 
-> ⚠️ **Before deploying to any external/hosted environment, start a GRC review.**
-> If you already have approval, coordinate in `#it-helpdesk`.
+## How files work
 
-## Notes & constraints
+The browser uploads each file straight to a private Vercel Blob store with a short-lived token from `/api/blob/upload` (signed-in members only, into `uploads/<userId>/`, 5 MB max). On save, the server checks every pathname belongs to the uploader and reads size and type from Blob. Downloads go through `/api/attachments/[id]`, which checks the session and streams the file as an attachment.
 
-- **Files are stored in Postgres** (`Attachment.data` BYTEA) with a size cap
-  (`MAX_UPLOAD_BYTES`, default 5 MB). The storage layer is isolated in
-  `src/app/actions/posts.ts` so it can move to Cloud Storage/S3 if files grow.
-- **No PII** should be placed in posts, comments, or uploads.
-- Next 16 deprecates the `middleware.ts` filename in favor of `proxy.ts`; the
-  current file still works (warns on build) and is kept for NextAuth
-  compatibility.
+## Notes
 
-## Project map
-
-```
-src/
-  auth.ts, auth.config.ts        # NextAuth v5 config + allowlist gate
-  middleware.ts                  # route protection (Edge)
-  lib/                           # db, authz, email, notifications, validation, posts
-  app/
-    login/                       # public sign-in (the "vault door")
-    (app)/                       # authenticated shell: vault, posts, review, admin, notifications
-    actions/                     # server actions: posts, ratings, comments, reviews, admin
-    api/attachments/[id]/        # authenticated file download
-  components/                    # PostCard, StarRating, PostForm, CommentThread, ReviewActions, AdminPanel, …
-prisma/schema.prisma             # data model
-prisma/migrations/0_init/        # initial migration
-```
+- Keep personal data and customer data out of entries, comments and files.
+- `npm audit` still flags `effect` and `deepmerge-ts` inside the Prisma 6 CLI (build-time tooling). Fixing them needs Prisma 7, a separate migration.
+- `@vercel/cli-config` is pinned to a patched `zod` through `overrides` in `package.json`.

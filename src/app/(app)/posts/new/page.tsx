@@ -1,6 +1,8 @@
 import { PostForm } from "@/components/PostForm";
+import { requireUser } from "@/lib/authz";
 
-export default function NewPostPage() {
+export default async function NewPostPage() {
+  const user = await requireUser();
   return (
     <div className="mx-auto max-w-3xl">
       <header className="mb-6 border-b border-[color:var(--color-line)] pb-4">
@@ -13,7 +15,7 @@ export default function NewPostPage() {
           until a leader approves it.
         </p>
       </header>
-      <PostForm />
+      <PostForm userId={user.id} />
     </div>
   );
 }

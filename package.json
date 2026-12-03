@@ -1,5 +1,5 @@
 {
-  "name": "skills-bank",
+  "name": "the-vault",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -12,22 +12,23 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "vercel-build": "prisma generate && prisma migrate deploy && next build"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@auth/prisma-adapter": "^2.11.2",
     "@prisma/client": "6.19.3",
-    "next": "16.2.10",
-    "next-auth": "^5.0.0-beta.31",
-    "react": "19.2.4",
-    "react-dom": "19.2.4",
+    "@vercel/blob": "2.9.0",
+    "next": "16.5.0",
+    "next-auth": "5.0.0-beta.32",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
-    "zod": "^4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -35,7 +36,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.10",
+    "eslint-config-next": "16.5.0",
     "prisma": "6.19.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.0",
@@ -46,5 +47,10 @@
     "prisma@6.19.3": true,
     "@prisma/engines@6.19.3": true,
     "@prisma/client@6.19.3": true
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
+    }
   }
 }
