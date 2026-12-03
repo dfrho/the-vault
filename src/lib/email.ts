@@ -1,43 +1,49 @@
-// Email is isolated behind this module so the provider is swappable.
-// EMAIL_PROVIDER=log (default) prints to the server console; "resend" sends via
-// the Resend HTTP API (no SDK dependency needed).
+import { render } from "@react-email/components";
+import { VaultEmail, type VaultEmailProps } from "@/emails/VaultEmail";
+
+// Email is isolated behind this module. EMAIL_PROVIDER=log (default) prints to
+// the server console; "resend" sends through the Resend HTTP API. Keep "log"
+// on every deploy until the GRC review signs off.
 
 type SendArgs = {
   to: string | string[];
   subject: string;
-  html: string;
-  text?: string;
+  content: VaultEmailProps;
 };
 
-const FROM = process.env.EMAIL_FROM || "The Vault <vault@example.com>";
+const FROM = process.env.EMAIL_FROM || "The Vault <[REDACTED_EMAIL_001]>";
 const PROVIDER = (process.env.EMAIL_PROVIDER || "log").toLowerCase();
 
-export async function sendEmail({ to, subject, html, text }: SendArgs): Promise<void> {
+/** Strips CR/LF so a title can't add headers to the subject line. */
+function oneLine(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").slice(0, 200);
+}
+
+export async function sendEmail({ to, subject, content }: SendArgs): Promise<void> {
   const recipients = Array.isArray(to) ? to : [to];
   if (recipients.length === 0) return;
+
+  const element = VaultEmail(content);
+  const html = await render(element);
+  const text = await render(element, { plainText: true });
+  const safeSubject = oneLine(subject);
 
   if (PROVIDER === "resend") {
     const key = process.env.RESEND_API_KEY;
     if (!key) {
-      console.warn("[email] RESEND_API_KEY missing; falling back to log.");
-    } else {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${key}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ from: FROM, to: recipients, subject, html, text }),
-      });
-      if (!res.ok) {
-        console.error("[email] Resend error:", res.status, await res.text());
-      }
+      console.error(JSON.stringify({ event: "email_not_sent", reason: "missing_resend_key" }));
       return;
     }
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: FROM, to: recipients, subject: safeSubject, html, text }),
+    });
+    if (!res.ok) {
+      console.error(JSON.stringify({ event: "email_send_failed", status: res.status }));
+    }
+    return;
   }
 
-  // Default: log to console (dev / no provider configured).
-  console.log(
-    `\n[email:log] to=${recipients.join(", ")}\n  from: ${FROM}\n  subject: ${subject}\n  ${text ?? html.replace(/<[^>]+>/g, " ").trim()}\n`,
-  );
+  console.log(`\n[email:log] to=${recipients.length} recipient(s)\n  subject: ${safeSubject}\n${text}\n`);
 }

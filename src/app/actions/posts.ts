@@ -35,10 +35,15 @@ async function notifyLeadersOfSubmission(
     userIds: leaders.map((l) => l.id),
     type: "POST_SUBMITTED",
     postId,
-    message: `New submission awaiting review: "${title}"`,
+    message: `New entry waiting for review: "${title}".`,
     email: {
-      subject: `[The Vault] Review needed: ${title}`,
-      html: `<p>A new contribution needs your review.</p><p><a href="${postUrl(postId)}">Open "${title}"</a></p>`,
+      subject: `Review needed: ${title}`,
+      content: {
+        preview: `"${title}" is waiting for review.`,
+        heading: "An entry is waiting for review.",
+        lines: [`"${title}" was just submitted. Approve it or send it back with a note.`],
+        cta: { label: "Open the entry", href: postUrl(postId) },
+      },
     },
   });
 }

@@ -26,6 +26,16 @@ export async function addComment(
   });
   if (!post) return { ok: false, error: "Post not found." };
 
+  if (parsed.data.parentId) {
+    const parent = await prisma.comment.findUnique({
+      where: { id: parsed.data.parentId },
+      select: { postId: true },
+    });
+    if (!parent || parent.postId !== parsed.data.postId) {
+      return { ok: false, error: "That comment no longer exists." };
+    }
+  }
+
   await prisma.comment.create({
     data: {
       postId: parsed.data.postId,
@@ -41,7 +51,7 @@ export async function addComment(
       userIds: [post.authorId],
       type: "NEW_COMMENT",
       postId: parsed.data.postId,
-      message: `${user.name ?? "A teammate"} commented on "${post.title}"`,
+      message: `${user.name ?? "A teammate"} commented on "${post.title}".`,
     });
   }
 

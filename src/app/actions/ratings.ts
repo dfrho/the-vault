@@ -37,7 +37,7 @@ export async function ratePost(
       userIds: [post.authorId],
       type: "NEW_RATING",
       postId,
-      message: `${user.name ?? "A teammate"} rated "${post.title}" ${stars}★`,
+      message: `${user.name ?? "A teammate"} rated "${post.title}" ${stars} of 5.`,
     });
   }
 

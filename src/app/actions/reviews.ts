@@ -31,12 +31,12 @@ export async function reviewPost(
   if (post.authorId === leader.id) {
     return {
       ok: false,
-      error: "You can't review your own post — the other leader must.",
+      error: "You can't review your own entry. The other leader can.",
     };
   }
 
   if (action === "REQUEST_CHANGES" && !note.trim()) {
-    return { ok: false, error: "Add a note so the author knows what to change." };
+    return { ok: false, error: "Tell the author what to change. A note is required." };
   }
 
   await prisma.$transaction(async (tx) => {
@@ -52,15 +52,22 @@ export async function reviewPost(
     });
   });
 
+  const leaderName = leader.name ?? "A leader";
   if (action === "APPROVE") {
     await notify({
       userIds: [post.authorId],
       type: "POST_APPROVED",
       postId,
-      message: `${leader.name ?? "A leader"} approved "${post.title}" 🎉`,
+      message: `${leaderName} approved "${post.title}".`,
       email: {
-        subject: `[The Vault] Approved: ${post.title}`,
-        html: `<p>Good news — "${post.title}" was approved by ${leader.name ?? "a leader"}.</p><p><a href="${postUrl(postId)}">View it in the vault</a></p>`,
+        subject: `Approved: ${post.title}`,
+        content: {
+          preview: `${leaderName} approved "${post.title}".`,
+          heading: "Your entry was approved.",
+          lines: [`${leaderName} approved "${post.title}". It now shows as approved in the vault.`],
+          quote: note || null,
+          cta: { label: "View the entry", href: postUrl(postId) },
+        },
       },
     });
   } else {
@@ -68,10 +75,16 @@ export async function reviewPost(
       userIds: [post.authorId],
       type: "CHANGES_REQUESTED",
       postId,
-      message: `${leader.name ?? "A leader"} requested changes on "${post.title}"`,
+      message: `${leaderName} asked for changes on "${post.title}".`,
       email: {
-        subject: `[The Vault] Changes requested: ${post.title}`,
-        html: `<p>${leader.name ?? "A leader"} asked for changes on "${post.title}":</p><blockquote>${note}</blockquote><p><a href="${postUrl(postId)}">Open and revise</a></p>`,
+        subject: `Changes requested: ${post.title}`,
+        content: {
+          preview: `${leaderName} asked for changes on "${post.title}".`,
+          heading: "Changes requested.",
+          lines: [`${leaderName} asked for changes on "${post.title}":`],
+          quote: note,
+          cta: { label: "Revise the entry", href: postUrl(postId) },
+        },
       },
     });
   }

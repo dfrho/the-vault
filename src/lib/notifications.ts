@@ -1,6 +1,7 @@
 import type { NotificationType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
+import type { VaultEmailProps } from "@/emails/VaultEmail";
 
 const APP_URL = process.env.AUTH_URL || "http://localhost:3000";
 
@@ -9,12 +10,12 @@ type NotifyArgs = {
   type: NotificationType;
   postId?: string | null;
   message: string;
-  email?: { subject: string; html: string } | null;
+  email?: { subject: string; content: VaultEmailProps } | null;
 };
 
 /**
  * Create in-app notifications for the given users and, when an email payload is
- * provided, also send them mail. Never throws into the caller's flow — a failed
+ * provided, also send them mail. Never throws into the caller's flow: a failed
  * notification should not fail the underlying action.
  */
 export async function notify({
@@ -40,11 +41,11 @@ export async function notify({
       await sendEmail({
         to: recipients.map((r) => r.email),
         subject: email.subject,
-        html: email.html,
+        content: email.content,
       });
     }
   } catch (err) {
-    console.error("[notify] failed:", err);
+    console.error(JSON.stringify({ event: "notify_failed", type, error: (err as Error).name }));
   }
 }
 

@@ -1,5 +1,8 @@
-import { auth } from "@/auth";
+import { cache } from "react";
 import type { Role } from "@prisma/client";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/db";
+import { resolveAccess } from "@/lib/access";
 
 export type SessionUser = {
   id: string;
@@ -9,18 +12,25 @@ export type SessionUser = {
   role: Role;
 };
 
-/** Returns the signed-in user or null. */
-export async function getCurrentUser(): Promise<SessionUser | null> {
+/**
+ * Returns the signed-in user or null. The session cookie only says who you
+ * are; access and role come from the database on every request, so removing
+ * someone from the allowlist or unsetting a leader takes effect immediately.
+ */
+export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   const session = await auth();
-  if (!session?.user?.id || !session.user.email) return null;
-  return {
-    id: session.user.id,
-    email: session.user.email,
-    name: session.user.name,
-    image: session.user.image,
-    role: session.user.role,
-  };
-}
+  if (!session?.user?.id) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, email: true, name: true, image: true },
+  });
+  if (!user) return null;
+
+  const { allowed, role } = await resolveAccess(user.email);
+  if (!allowed) return null;
+  return { ...user, role };
+});
 
 /** Throws if not signed in. Use inside server actions / route handlers. */
 export async function requireUser(): Promise<SessionUser> {

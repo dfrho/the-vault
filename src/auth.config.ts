@@ -1,8 +1,17 @@
 import type { NextAuthConfig } from "next-auth";
 import Google from "next-auth/providers/google";
 
-// Edge-safe config (no Prisma / Node APIs) shared by middleware and the full
-// auth instance. Route protection lives in the `authorized` callback.
+// Paths anyone can reach without signing in.
+export function isPublicPath(pathname: string): boolean {
+  return (
+    pathname === "/login" ||
+    pathname.startsWith("/api/auth") ||
+    pathname.startsWith("/_next") ||
+    pathname === "/favicon.ico"
+  );
+}
+
+// Light config (no Prisma) shared by the proxy and the full auth instance.
 export const authConfig = {
   providers: [Google],
   session: { strategy: "jwt" },
@@ -11,13 +20,7 @@ export const authConfig = {
     authorized({ auth, request }) {
       const isLoggedIn = !!auth?.user;
       const { pathname } = request.nextUrl;
-      const isPublic =
-        pathname === "/login" ||
-        pathname.startsWith("/api/auth") ||
-        pathname.startsWith("/_next") ||
-        pathname === "/favicon.ico";
-      if (isPublic) return true;
-      return isLoggedIn;
+      return isPublicPath(pathname) || isLoggedIn;
     },
   },
 } satisfies NextAuthConfig;

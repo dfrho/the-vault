@@ -1,16 +1,20 @@
 import { redirect } from "next/navigation";
-import { auth, signIn } from "@/auth";
+import { auth, signIn, signOut } from "@/auth";
+import { getCurrentUser } from "@/lib/authz";
+import { devLoginEnabled } from "@/lib/env";
 
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string; callbackUrl?: string }>;
 }) {
+  if (await getCurrentUser()) redirect("/");
+  // Signed in, but no longer on the allowlist: show the message, offer sign-out.
   const session = await auth();
-  if (session?.user) redirect("/");
+  const revoked = Boolean(session?.user);
 
   const { error } = await searchParams;
-  const denied = error === "AccessDenied";
+  const denied = error === "AccessDenied" || revoked;
 
   return (
     <main className="flex min-h-screen items-center justify-center px-5">
@@ -40,6 +44,19 @@ export default async function LoginPage({
               </p>
             ) : null}
 
+            {revoked ? (
+              <form
+                action={async () => {
+                  "use server";
+                  await signOut({ redirectTo: "/login" });
+                }}
+              >
+                <button type="submit" className="btn btn-ghost w-full">
+                  Sign out
+                </button>
+              </form>
+            ) : null}
+
             <form
               action={async () => {
                 "use server";
@@ -54,6 +71,27 @@ export default async function LoginPage({
             <p className="mono text-[0.65rem] text-[color:var(--color-faint)]">
               Sign in with your work Google account.
             </p>
+
+            {devLoginEnabled ? (
+              <form
+                className="flex flex-col gap-2 border-t border-[color:var(--color-line)] pt-4"
+                action={async (formData: FormData) => {
+                  "use server";
+                  await signIn("dev", {
+                    email: String(formData.get("email") ?? ""),
+                    redirectTo: "/",
+                  });
+                }}
+              >
+                <label className="label" htmlFor="dev-email">
+                  Dev sign-in (local only)
+                </label>
+                <input id="dev-email" name="email" type="email" required className="field" />
+                <button type="submit" className="btn btn-ghost w-full">
+                  Sign in without Google
+                </button>
+              </form>
+            ) : null}
           </div>
         </div>
       </div>
